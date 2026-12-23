@@ -18,4 +18,3 @@ export async function loadPlayerQuarterScores(playerId,seasonYear,{formatDate,sh
   await loadMore();
  }catch{const out=target();if(out)out.innerHTML='<p class="fine-print">球員逐場資料目前無法讀取，請稍後再試。</p>';}
 }
-

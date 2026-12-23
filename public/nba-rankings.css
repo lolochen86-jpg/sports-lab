@@ -16,6 +16,8 @@
 .rank-period{display:flex;gap:8px;flex-wrap:wrap}
 .rank-sort{display:flex;gap:6px;flex-wrap:wrap}
 .rank-sort button{padding:7px 12px}
+.rank-refresh-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.rank-refresh-controls button{min-height:44px;white-space:nowrap}
 .rank-sort-note{font-size:12px;margin:8px 0}
 .rank-history-table{overflow-x:auto}.rank-history-table th,.rank-history-table td{padding:7px 10px}
 @media(max-width:780px){.rank-workspace{grid-template-columns:1fr}#rank-list{max-height:320px}}

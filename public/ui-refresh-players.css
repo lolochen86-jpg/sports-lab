@@ -1,0 +1,478 @@
+#main[data-player-view] {
+  --player-ink: var(--text, #173449);
+  --player-accent: #086d63;
+  --player-mist: #eaf4f1;
+  --player-rule: var(--line, #cedce7);
+}
+
+#main[data-player-view] :is(.player-league-switch a, .people-tabs a, .rank-category, .roster-card a, .roster-card summary, .compact-rank-player):focus-visible {
+  outline: 2px solid var(--player-accent);
+  outline-offset: 2px;
+}
+
+#main[data-player-view] :is(.player-league-switch, .people-tabs) {
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+
+#main[data-player-view] :is(.player-league-switch, .people-tabs) > a {
+  min-inline-size: 70px;
+  min-block-size: 44px;
+  justify-content: center;
+  padding: 6px 14px;
+  border: 1px solid var(--player-rule);
+  border-radius: 8px;
+  color: var(--player-ink);
+  background: #fff;
+  font-weight: 800;
+}
+
+#main[data-player-view] :is(.player-league-switch, .people-tabs) > a[aria-current="page"] {
+  color: #fff;
+  border-color: var(--player-accent);
+  background: var(--player-accent);
+}
+
+#main[data-player-view="rankings"] .rank-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 7px 13px;
+}
+
+#main[data-player-view="rankings"] .rank-category.compact-category {
+  flex-direction: row;
+  min-block-size: 46px;
+  gap: 6px;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border-color: var(--player-rule);
+  border-radius: 9px;
+  color: var(--player-ink);
+}
+
+#main[data-player-view="rankings"] .rank-category.compact-category:hover {
+  background: #f5f8fa;
+}
+
+#main[data-player-view="rankings"] .rank-category.compact-category[aria-current="page"] {
+  background: var(--player-mist);
+  border-color: var(--player-accent);
+  box-shadow: inset 3px 0 var(--player-accent);
+}
+
+#main[data-player-view="rankings"] .rank-category.compact-category > strong {
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+#main[data-player-view="rankings"] .rank-category.compact-category > small {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#main[data-player-view="rankings"] #ranking-results .compact-stat-table {
+  margin-top: 6px;
+}
+
+#main[data-player-view="rankings"] #ranking-results table {
+  min-width: 0;
+}
+
+#main[data-player-view="rankings"] #ranking-results :is(th,td):first-child {
+  width: 4.5em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#main[data-player-view="rankings"] #ranking-results tbody tr:first-child > td {
+  background: var(--player-mist);
+}
+
+#main[data-player-view="rankings"] #ranking-results tbody td:first-child {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 850;
+}
+
+#main[data-player-view="rankings"] #ranking-results tbody td:nth-last-child(2) > strong {
+  color: var(--player-accent);
+  font-size: clamp(18px, 2.35vw, 25px);
+  font-weight: 850;
+}
+
+#main[data-player-view="rankings"] #ranking-results :is(th,td):nth-last-child(-n+2) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#main[data-player-view="rankings"] #ranking-results .compact-rank-player {
+  min-height: 44px;
+  color: var(--player-ink);
+  text-decoration: none;
+}
+
+#main[data-player-view="rankings"] #ranking-results .compact-rank-player > img {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+#main[data-player-view="rankings"] #ranking-results tr:first-child .compact-rank-player > img {
+  width: 52px;
+  height: 52px;
+}
+
+#main[data-player-view="rankings"] #ranking-results .compact-rank-player > span {
+  min-width: 0;
+}
+
+#main[data-player-view="rankings"] #ranking-results .compact-rank-player :is(strong,small) {
+  overflow-wrap: anywhere;
+}
+
+#main[data-player-view="rosters"] .roster-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-block: 12px;
+}
+
+#main[data-player-view="rosters"] .roster-filters .search {
+  flex: 1 1 220px;
+  min-width: min(100%, 190px);
+  min-height: 44px;
+}
+
+#main[data-player-view="rosters"] .roster-filters :is(input,select) {
+  font-size: 16px;
+  min-height: 44px;
+}
+
+#main[data-player-view="rosters"] .roster-filters .field-label {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+#main[data-player-view="rosters"] .people-roster-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+#main[data-player-view="rosters"] .people-roster-grid .roster-card {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+#main[data-player-view="rosters"] .roster-compact-head {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+#main[data-player-view="rosters"] .roster-compact-head .roster-headshot {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  color: var(--player-ink);
+  background: #e7f0f5;
+  font-size: 14px;
+  font-weight: 850;
+}
+
+#main[data-player-view="rosters"] .roster-headshot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+  object-fit: cover;
+}
+
+#main[data-player-view="rosters"] .roster-headshot img[hidden] {
+  display: none;
+}
+
+#main[data-player-view="rosters"] .roster-identity {
+  min-width: 0;
+}
+
+#main[data-player-view="rosters"] .roster-identity strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+
+#main[data-player-view="rosters"] .roster-identity small {
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.roster-grade {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding-inline: 4px;
+  border-radius: 7px;
+  border: 1px solid #c7dfd7;
+  background: #eaf4f1;
+  color: #086d63;
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.roster-grade-pending {
+  color: #53697a;
+  background: #f1f5f8;
+  border-color: #dbe5ec;
+  font-size: 12px;
+}
+
+#main[data-player-view="rosters"] .roster-compact-meta {
+  margin-block: 7px 4px;
+  gap: 4px 8px;
+}
+
+#main[data-player-view="rosters"] .roster-compact-meta :is(.team-icon, img) {
+  width: 22px;
+  height: 22px;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-score {
+  display: block;
+  margin: 2px 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-score strong {
+  display: inline;
+  margin-inline-start: 3px;
+  padding: 0;
+  color: var(--player-accent);
+  background: none;
+  font-size: 13px;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-stats {
+  padding-block: 9px;
+  gap: 5px;
+}
+
+#main[data-player-view] .roster-compact-stats strong {
+  color: var(--player-ink);
+  font-size: 20px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-warning {
+  margin-block: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#main[data-player-view="rosters"] .roster-card-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-link,
+#main[data-player-view="rosters"] .roster-card .roster-compact-details {
+  margin: 0;
+  font-size: 12px;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-details > summary {
+  min-height: 40px;
+  padding-block: 10px;
+  font-size: 12px;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-details[open] {
+  flex: 1 1 100%;
+  border-top: 1px solid var(--player-rule);
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-details[open] > summary {
+  margin-bottom: 0;
+}
+
+#main[data-player-view="rosters"] .roster-card .roster-compact-details p {
+  margin-block: 4px;
+  line-height: 1.55;
+}
+
+#main[data-player-view="profile"] .profile-hero {
+  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  margin-block: 4px 8px;
+  border: 1px solid var(--player-rule);
+  background: var(--player-mist);
+  box-shadow: none;
+  border-radius: 12px;
+}
+
+#main[data-player-view="profile"] .profile-hero > img {
+  width: clamp(68px, 11vw, 104px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f8fbfc;
+  object-fit: cover;
+  object-position: center top;
+}
+
+#main[data-player-view="profile"] .profile-hero > img[hidden] + div {
+  grid-column: 1 / -1;
+}
+
+#main[data-player-view="profile"] .profile-hero h1 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 32px);
+  font-weight: 850;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#main[data-player-view="profile"] .profile-hero p {
+  margin-block: 3px;
+}
+
+#main[data-player-view="profile"] .profile-hero .player-team-info {
+  gap: 6px;
+  margin-block: 4px;
+}
+
+#main[data-player-view="profile"] .profile-hero .player-team-info .team-icon {
+  width: 26px;
+  height: 26px;
+}
+
+#main[data-player-view="profile"] .people-profile-overview {
+  padding: 12px;
+  border-radius: 10px;
+  border-color: var(--player-rule);
+}
+
+#main[data-player-view="profile"] .people-profile-overview > h2 {
+  margin-bottom: 6px;
+  font-size: 16px;
+  font-weight: 850;
+}
+
+#main[data-player-view="profile"] .people-profile-overview .people-numbers > div {
+  border: 1px solid var(--player-rule);
+  background: #fff;
+  padding: 7px 9px;
+}
+
+#main[data-player-view="profile"] .people-profile-overview .people-numbers dd {
+  font-size: clamp(20px, 3vw, 25px);
+  font-weight: 850;
+}
+
+#main[data-player-view="profile"] .people-disclosure > summary {
+  min-height: 44px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  color: var(--player-accent);
+  font-size: 14px;
+}
+
+#main[data-player-view="profile"] .people-disclosure[open] > summary {
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--player-rule);
+}
+
+#main[data-player-view="profile"] :is(.basic-stat-grid, .shooting-grid) strong {
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 660px) {
+  #main[data-player-view="rankings"] .rank-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #main[data-player-view="rankings"] #ranking-results :is(th,td) {
+    padding-inline: 6px;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results :is(th,td):first-child {
+    width: 3.3em;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results table {
+    table-layout: fixed;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results th:nth-last-child(2) {
+    width: 5em;
+    white-space: normal;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results th:last-child {
+    width: 2.6em;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results th:nth-child(3):nth-last-child(3) {
+    width: 3.7em;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results :is(.ranking-team,.compact-rank-player) {
+    min-width: 0;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results .compact-rank-player > img {
+    width: 38px;
+    height: 38px;
+  }
+
+  #main[data-player-view="rankings"] #ranking-results tr:first-child .compact-rank-player > img {
+    width: 44px;
+    height: 44px;
+  }
+
+  #main[data-player-view="rosters"] .roster-filters .field-label {
+    flex: 1 1 0;
+  }
+
+  #main[data-player-view="rosters"] .roster-filters .search {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  #main[data-player-view="rosters"] .roster-card .roster-compact-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #main[data-player-view="rosters"] .roster-compact-stats strong {
+    font-size: 18px;
+  }
+}

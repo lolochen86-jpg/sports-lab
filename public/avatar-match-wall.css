@@ -1,0 +1,52 @@
+.ui-refresh .arena-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;margin:0 0 1rem}
+.ui-refresh .arena-heading h1 {margin:0;font-size:clamp(30px,4.5vw,45px);line-height:1.15;letter-spacing:-.055em;color:#193345}
+.arena-heading h1::before {content:"";display:inline-block;width:.17em;height:.79em;margin-right:.28em;border-radius:2px;background:#f0a14c;transform:skew(-11deg)}
+.arena-heading p {margin:.3em 0 0;font-size:.86rem;color:#465e69;font-weight:600}
+.arena-guide {font-size:.88rem;color:#415b68}
+.arena-guide summary {cursor:pointer;font-weight:750;color:#205956;padding:.6em 0}
+.arena-guide[open] {flex-basis:100%;padding:0 12px 8px;border-left:3px solid #62aaa1;background:#fff}
+.arena-guide p {margin:.35rem 0;line-height:1.55}
+.ui-refresh .avatar-match-grid,.ui-refresh .prediction-compact-grid:has(.arena-match) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ui-refresh .arena-match {position:relative;min-width:0;background:#fff;border:1px solid #c8d9dc;border-radius:16px;overflow:hidden;color:#1a3341;font-family:inherit;box-shadow:0 2px 5px #183b4e0b}
+.arena-match:focus-within {outline:2px solid #0b766d;outline-offset:2px}
+.arena-match .arena-meta {display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;min-height:36px;padding:5px 16px;box-sizing:border-box;background:#12323c;color:#fffcf2;border:0}
+.arena-meta time {font-size:.88rem;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.arena-status {display:flex;gap:7px;align-items:center;font-size:.79rem;font-weight:750}
+.arena-status i {display:block;width:8px;height:8px;border-radius:50%;background:#c4ced0}
+.arena-status[data-status="live"] i {background:#ffac62}
+.arena-status[data-status="scheduled"] i {background:#8ad9f0}
+.arena-status[data-status="final"] i {background:#aee997}
+.arena-match .arena-stage {isolation:isolate;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:6px 6px 15px;overflow:hidden;text-align:center;background:linear-gradient(120deg,#f8eed7 0%,#fffbec 45%,#e5f3ea 80%,#d6eae9 100%)}
+.arena-stage::before {position:absolute;z-index:-1;content:"";inset:0 0 38%;background:radial-gradient(ellipse 62% 80% at 50% 100%,transparent 76%,#808b753d 77%,transparent 79%),linear-gradient(90deg,transparent calc(50% - 1px),#80958b40 50%,transparent calc(50% + 1px));border-bottom:1px solid #7d8f7333;pointer-events:none}
+.arena-match[data-league="MLB"] .arena-stage {background:linear-gradient(125deg,#f5efdb,#e6f1da 60%,#d8e9dc)}
+.arena-match[data-league="MLB"] .arena-stage::before {background:repeating-linear-gradient(119deg,transparent 0 26px,#5786540a 26px 52px)}
+.arena-athlete {display:flex;min-width:0;align-items:center;flex-direction:column;justify-content:flex-end;position:relative;z-index:1}
+.arena-match .team-avatar {width:min(84%,148px);height:auto;margin:0 auto}
+.arena-identity {display:grid;gap:1px;justify-items:center}
+.arena-identity small {font:700 .69rem/1.35 system-ui,sans-serif;color:#51666c;letter-spacing:.045em}
+.arena-identity strong {font-size:clamp(1.15rem,2.7vw,1.52rem);color:#1a3440;line-height:1.35;letter-spacing:.01em}
+.arena-record {font:650 .82rem/1.6 system-ui,sans-serif;color:#46595a;font-variant-numeric:tabular-nums}
+.arena-mood {font-size:.76rem;font-weight:800;line-height:1.7;padding:0 .63em;border-radius:99px;margin-top:4px;color:#45555e;background:#e0e6e7;border:1px solid #aabcc2}
+.arena-mood[data-mood="favored"] {color:#15553e;background:#dcf4cb;border-color:#9ac586}
+.arena-mood[data-mood="underdog"] {color:#803b1f;background:#ffebd9;border-color:#e7b491}
+.arena-mood[data-mood="even"] {color:#534987;background:#eae6ff;border-color:#c4b7e2}
+.arena-middle {pointer-events:none;position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);z-index:2;display:grid;justify-items:center;gap:0;color:#163641}
+.arena-vs,.arena-score {display:inline-flex;align-items:center;gap:.12em;line-height:1.04;font-family:'Arial Narrow',system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.07em}
+.arena-vs {font-size:1.85rem;color:#586963}
+.arena-score {font-size:clamp(1.25rem,2vw,1.65rem);background:#fffaeced;padding:4px 7px;border:1px solid #cbd7c9;border-radius:6px;font-variant-numeric:tabular-nums}
+.arena-score i {font-size:.65em;padding:0 .05em;color:#6a7771}
+.arena-middle small {font-size:.67rem;font-weight:750;margin-top:3px}
+.arena-match .arena-card-footer {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:5px 14px;min-height:44px;width:auto;background:#fff;border:0;border-top:1px solid #d7e0da;font-size:.78rem;line-height:1.4}
+.arena-card-footer>div {display:grid;gap:1px;color:#344f57;font-weight:700}
+.arena-card-footer small {font-weight:500;color:#53676c;font-size:.73rem}
+.arena-card-footer .arena-link {color:#086a60;font-size:.83rem;font-weight:800;display:inline-flex;align-items:center;gap:5px;min-height:44px;white-space:nowrap;text-decoration:none}
+.arena-link::after {content:"";position:absolute;inset:0;z-index:3}
+.arena-match:has(.arena-link:hover) {border-color:#5a968a}
+.ui-refresh .arena-detail {max-width:540px;margin:12px auto}
+.postgame-panel .postgame-arena {display:block;padding:0;margin:0;background:transparent}
+.ui-refresh .prediction-compact:has(.arena-match) {background:#fff;border-radius:16px}
+.prediction-compact>.arena-match {border:none;border-radius:0;box-shadow:none}
+@media(max-width:700px) {
+  .ui-refresh .avatar-match-grid,.ui-refresh .prediction-compact-grid:has(.arena-match) {grid-template-columns:minmax(0,1fr);gap:13px}
+  .arena-match .team-avatar {width:min(76%,134px)}
+}

@@ -1,12 +1,41 @@
-import {teamComparison} from './team-compare.js?v=compact-20261122';
+import {buildFutureSchedule} from './future-schedule-model.js?v=future-schedule';
+import {wireFutureSchedule} from './future-schedule-view.js?v=schedule-visual';
+import {createFutureGameIdentity} from './future-game-identity.js?v=schedule-filters';
+import {teamComparison} from './team-compare.js?v=ui-refresh';
 import {teamPower} from './team-power.js?v=20261122power';
 import {percentile,bar,radar} from './analysis-charts.js?v=20261122charts';
 import {playerImpactRows,teamEvidence} from './analysis-core.js';
 import {teams} from './localization.js';
 import {playerChineseText} from './player-names.js';
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const when=x=>Number.isFinite(Date.parse(x))?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'short',timeStyle:'short'}).format(new Date(x)):'未提供';const value=x=>Number.isFinite(x)?x.toFixed(2):'—';const signed=x=>Number.isFinite(x)?`${x>0?'+':''}${x.toFixed(2)}`:'—';const link=(url,label)=>{try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password?`<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`:'';}catch{return '';}};const club=code=>teams.NBA[code]??{zh:code};let data,view=new URLSearchParams(globalThis.location?.search).get('view')==='teams'?'teams':'players',metric='impact',query='',selected='';const $=s=>document.querySelector(s);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const when=x=>Number.isFinite(Date.parse(x))?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'short',timeStyle:'short'}).format(new Date(x)):'未提供';const value=x=>Number.isFinite(x)?x.toFixed(2):'—';const signed=x=>Number.isFinite(x)?`${x>0?'+':''}${x.toFixed(2)}`:'—';const link=(url,label)=>{try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password?`<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`:'';}catch{return '';}};const club=code=>teams.NBA[code]??{zh:code};
+const params=new URLSearchParams(location.search);
+let data,view=params.get('view')==='teams'?'teams':'players',metric='impact',query='',selected='';
+let teamWindow=params.get('tab')==='schedule'?'schedule':'recent';
+const futureState={sort:'strength',openTeams:new Set(),sourcesOpen:false};
+const scheduleTime=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const $=s=>document.querySelector(s);
 function person(p){return `<div class="person"><img src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(p.id)}.png" alt="" loading="lazy" onerror="this.hidden=true"><div><a href="./#player/nba/${encodeURIComponent(p.id)}"><strong>${esc(playerChineseText({name:p.name,id:p.id,league:'NBA'}))} #${esc(p.jersey??'—')}</strong></a><small>${esc(p.name)}</small></div></div>`;}
-function draw(){document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));if(view==='teams'){drawTeams();return;}$('#content').innerHTML=`<div class="controls">${[['impact','總體影響'],['offense','進攻影響'],['defense','防守影響']].map(([k,t])=>`<button data-metric="${k}" aria-pressed="${metric===k}">${t}</button>`).join('')}<input id="player-search" type="search" placeholder="搜尋球員或球隊" aria-label="搜尋球員或球隊" value="${esc(query)}"></div><div id="player-results"></div><details><summary>評分方法、條件與來源</summary><p>使用同季 SportsDataverse adj-RAPM，單位為每百回合估計淨分影響，總體＝進攻＋防守。至少 5 場、60 分鐘，來源須通過既有身分、位置、球隊與時效驗證。字母等級依同位置百分位，不拿字母直接跨位置排序。本頁不混合 EPM 或 LEBRON，也未計算累積貢獻。</p><p>${esc(data.nbaPlayerRatings?.season-1)}–${esc(data.nbaPlayerRatings?.season)} · 取得 ${when(data.nbaPlayerRatings?.observedAt)} · ${link(data.nbaPlayerRatings?.method,'模型方法')} · ${link(data.nbaPlayerRatings?.source,'評分資料')}</p></details>`;document.querySelectorAll('[data-metric]').forEach(b=>b.onclick=()=>{metric=b.dataset.metric;draw();});$('#player-search').oninput=e=>{query=e.target.value;renderPlayers();};renderPlayers();}
+function showingSchedule(){return view==='teams'&&teamWindow==='schedule';}
+function draw(){
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+  $('#analysis-team-tabs').hidden=view!=='teams';
+  document.querySelectorAll('[data-team-window]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.teamWindow===teamWindow)));
+  if(!data)return;
+  if(showingSchedule()){
+    $('#content').innerHTML='<div id="future-schedule-list"></div>';
+    const identity=createFutureGameIdentity(data);
+    wireFutureSchedule($('#future-schedule-list'),buildFutureSchedule(data),{
+      teamName:teamShortName,teamLogo:teamBadge,teamSearchName:code=>[club(code).zh,club(code).en].filter(Boolean).join(' '),
+      gameAnalysisHref:game=>{
+        const id=identity.matchId(game.id);
+        return id===null?null:`./?from=future-schedule#game/${encodeURIComponent(id)}`;
+      },
+      formatTime:iso=>scheduleTime.format(new Date(iso)),state:futureState,
+    });
+    return;
+  }
+  if(view==='teams'){drawTeams();return;}
+$('#content').innerHTML=`<div class="controls">${[['impact','總體影響'],['offense','進攻影響'],['defense','防守影響']].map(([k,t])=>`<button data-metric="${k}" aria-pressed="${metric===k}">${t}</button>`).join('')}<input id="player-search" type="search" placeholder="搜尋球員或球隊" aria-label="搜尋球員或球隊" value="${esc(query)}"></div><div id="player-results"></div><details><summary>評分方法、條件與來源</summary><p>使用同季 SportsDataverse adj-RAPM，單位為每百回合估計淨分影響，總體＝進攻＋防守。至少 5 場、60 分鐘，來源須通過既有身分、位置、球隊與時效驗證。字母等級依同位置百分位，不拿字母直接跨位置排序。本頁不混合 EPM 或 LEBRON，也未計算累積貢獻。</p><p>${esc(data.nbaPlayerRatings?.season-1)}–${esc(data.nbaPlayerRatings?.season)} · 取得 ${when(data.nbaPlayerRatings?.observedAt)} · ${link(data.nbaPlayerRatings?.method,'模型方法')} · ${link(data.nbaPlayerRatings?.source,'評分資料')}</p></details>`;document.querySelectorAll('[data-metric]').forEach(b=>b.onclick=()=>{metric=b.dataset.metric;draw();});$('#player-search').oninput=e=>{query=e.target.value;renderPlayers();};renderPlayers();}
 const impactLabels = {impact:'總體',offense:'進攻',defense:'防守'};
 const zhName = p => playerChineseText({name:p.name,id:p.id,league:'NBA'});
 function compactPercentile(raw, amount) {
@@ -40,6 +69,19 @@ function renderPlayers() {
     : '<p>沒有符合條件的有效資料。</p>';
 }
 
+const shortClubs = {
+  ATL:'老鷹', BOS:'塞爾提克', BKN:'籃網', CHA:'黃蜂', CHI:'公牛', CLE:'騎士', DAL:'獨行俠', DEN:'金塊', DET:'活塞',
+  GS:'勇士', GSW:'勇士', HOU:'火箭', IND:'溜馬', LAC:'快艇', LAL:'湖人', MEM:'灰熊', MIA:'熱火', MIL:'公鹿', MIN:'灰狼',
+  NO:'鵜鶘', NOP:'鵜鶘', NY:'尼克', NYK:'尼克', OKC:'雷霆', ORL:'魔術', PHI:'76 人', PHX:'太陽', POR:'拓荒者', SAC:'國王',
+  SA:'馬刺', SAS:'馬刺', TOR:'暴龍', UTA:'爵士', WAS:'巫師',
+};
+const teamShortName = code => shortClubs[code] ?? club(code).zh;
+
+function teamBadge(code) {
+  const logo = club(code).logo;
+  return logo ? `<img src="${esc(logo)}" alt="" width="26" height="26" loading="lazy" onerror="this.hidden=true">` : '';
+}
+
 function renderTeamRanking(ranking) {
   const range = Math.max(1, ...ranking.map(row => Math.abs(row.score)));
   const period = data.opponentAnalysis?.window;
@@ -48,17 +90,19 @@ function renderTeamRanking(ranking) {
     const width = Math.abs(row.score) / range * 50;
     const left = row.score < 0 ? 50 - width : 50;
     return `<button class="power-row" data-team="${esc(row.code)}" aria-pressed="${selected === row.code}">
-      <b>${row.rank}</b><span class="power-name"><img src="${esc(team.logo)}" alt="">${esc(team.zh)}</span>
-      <span class="power-record">${row.wins} 勝 ${row.losses} 負</span>
-      <span class="power-track" aria-hidden="true"><i style="width:${width}%;left:${left}%"></i></span>
+      <b>${row.rank}</b><span class="power-name" title="${esc(team.zh)}">${teamBadge(row.code)}${esc(teamShortName(row.code))}</span>
+      <span class="power-record" aria-label="${row.wins} 勝 ${row.losses} 負">${row.wins}–${row.losses}</span>
+      <span class="power-track" aria-hidden="true"><i${row.score < 0 ? ' class="power-negative"' : ''} style="width:${width}%;left:${left}%"></i></span>
       <strong>${signed(row.score)}</strong></button>`;
-  }).join('');
-  return `<section class="panel power-panel"><h2 id="team-ranking">NBA 球隊戰力榜</h2>
-    ${rows ? `<p>${esc(period?.startDate)} 至 ${esc(period?.endDate)} · ${ranking.length} 隊</p><div class="power-list">${rows}</div>` : "<p>近期完賽資料不足或過期，暫無戰力排名。仍可查個別球隊。</p>"}
-    <details><summary>戰力怎麼算</summary><p>中線是 0，向右越強。近 30 日 SRS＝場均淨勝分＋交手對手的平均 SRS。以聯盟平均為 0，單位是每場分差。使用同季例行賽完賽比分，同一對手交手多次就計多次。傷病及主客場未另行調整。</p><p><a href="https://www.basketball-reference.com/about/glossary.html" target="_blank" rel="noopener noreferrer">Basketball Reference 的 SRS 定義</a></p></details></section>`;
+  });
+  const showAll = ranking.slice(6).some(row => [selected,comparisonCode].includes(row.code));
+  return `<section class="panel power-panel"><div class="ui-power-caption"><h2 id="team-ranking">球隊戰力 SRS</h2>${rows.length ? '<small>近 30 日 · 0 為聯盟平均</small>' : ''}</div>
+    ${rows.length ? `<div class="power-list">${rows.slice(0,6).join('')}</div>${rows.length > 6 ? `<details class="ui-power-expand"${showAll ? ' open' : ''}><summary>查看全部 ${rows.length} 隊</summary><div class="power-list ui-power-more-list">${rows.slice(6).join('')}</div></details>` : ''}` : '<p>近期完賽資料不足或過期，暫無戰力排名。仍可查個別球隊。</p>'}
+    <details class="standalone-data-detail"><summary>戰力怎麼算</summary>${rows.length ? `<p>${esc(period?.startDate)} 至 ${esc(period?.endDate)} · ${ranking.length} 隊</p>` : ''}<p>中線是 0，向右越強。近 30 日 SRS＝場均淨勝分＋交手對手的平均 SRS。以聯盟平均為 0，單位是每場分差。使用同季例行賽完賽比分，同一對手交手多次就計多次。傷病及主客場未另行調整。</p><p><a href="https://www.basketball-reference.com/about/glossary.html" target="_blank" rel="noopener noreferrer">Basketball Reference 的 SRS 定義</a></p></details></section>`;
 }
 let comparisonMode = false;
 let comparisonCode = '';
+let comparisonInitialized = false;
 
 function drawTeams() {
   const ranking = teamPower(data);
@@ -67,6 +111,11 @@ function drawTeams() {
   if (!choices.includes(selected)) selected = choices[0];
   if (!ranking.some(row => row.code === comparisonCode) || comparisonCode === selected) comparisonCode = '';
   if (!ranking.length) comparisonMode = false;
+  if (!comparisonInitialized && ranking.length > 1) {
+    comparisonInitialized = true;
+    comparisonMode = true;
+    comparisonCode = ranking.find(row => row.code !== selected).code;
+  }
 
   const fallback = ranking.length ? '' : `<div class="clubs">${choices.slice().sort().map(code =>
     `<button data-team="${esc(code)}" aria-pressed="${selected === code}">${esc(club(code).zh)}</button>`
@@ -79,6 +128,7 @@ function drawTeams() {
 
   const buttons = [...document.querySelectorAll('[data-team]')];
   function update() {
+    $('.team-workspace').classList.toggle('ui-team-comparing', comparisonMode);
     for (const button of buttons) {
       const code = button.dataset.team;
       button.setAttribute('aria-pressed', String(code === selected || code === comparisonCode));
@@ -97,13 +147,17 @@ function drawTeams() {
       comparisonMode = !comparisonMode;
       comparisonCode = '';
       update();
-      $('#compare-toggle')?.focus();
+      if (comparisonMode && globalThis.matchMedia('(max-width: 850px)').matches) {
+        buttons.find(button => button.dataset.team !== selected && button.closest('details:not([open])') === null)?.focus();
+      } else {
+        $('#compare-toggle')?.focus();
+      }
     };
 
     const first = ranking.find(row => row.code === selected);
     const second = ranking.find(row => row.code === comparisonCode);
     $('#team-comparison').innerHTML = first && second ? teamComparison(data, first, second, (code, index) =>
-      `<span class="comparison-name"><i class="compare-color-${index}" aria-hidden="true"></i>${esc(club(code).zh)}</span>`
+      `<span class="comparison-name" title="${esc(club(code).zh)}"><i class="compare-color-${index}" aria-hidden="true"></i>${teamBadge(code)}<b>${esc(teamShortName(code))}</b></span>`
     ) : '';
     renderTeamDetail(ranking);
   }
@@ -152,7 +206,7 @@ function renderTeamDetail(ranking) {
   node.innerHTML = `<section class="panel team-compact-panel">
     <div class="team-compact-heading">
       <h2 class="team-title">${club(selected).logo? `<img src="${esc(club(selected).logo)}" alt="">` : ''}${esc(club(selected).zh)}</h2>
-      <span>${esc(team.record ?? '戰績待補')}${power ? ` · 第 ${power.rank}／${ranking.length}` : ''}</span>
+      <span>${team.record ? `本季 ${esc(team.record)}` : '戰績待補'}${power ? ` · SRS 第 ${power.rank}／${ranking.length}` : ''}</span>
     </div>
     ${modelNumbers}
     <div class="team-compact-charts">${radar(metrics)}
@@ -169,5 +223,56 @@ function renderTeamDetail(ranking) {
   </section>`;
 }
 
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;draw();});
-fetch('./data/dashboard.json',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{data=d;$('#status').textContent=`更新 ${when(d.generatedAt)}`;draw();}).catch(()=>{$('#status').textContent='資料載入失敗，請重新整理；也可返回原球員資料庫。';});
+
+let pendingAnalysis;
+let scheduleRequested = false;
+function loadAnalysis(){
+  const includeSchedule=showingSchedule();
+  if(pendingAnalysis){
+    if(includeSchedule&&!scheduleRequested)return pendingAnalysis.then(()=>showingSchedule()&&loadAnalysis());
+    return pendingAnalysis;
+  }
+  scheduleRequested=includeSchedule;
+  const button=$('#analysis-refresh');
+  button.disabled=true;
+  $('#status').textContent='更新資料中…';
+  const url='./data/dashboard.json'+(includeSchedule?'?include=future-schedule':'');
+  pendingAnalysis=(async()=>{
+    try{
+      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(18000)});
+      if(!response.ok)throw Error('Snapshot request failed');
+      const next=await response.json();
+      if(next.schemaVersion!==1||!Number.isFinite(Date.parse(next.generatedAt))||!Array.isArray(next.targetDates)||
+         (data&&Date.parse(next.generatedAt)<Date.parse(data.generatedAt)))throw Error('Snapshot invalid or older');
+      if(!next.futureSchedule&&data?.futureSchedule)next.futureSchedule=data.futureSchedule;
+      data=next;
+      draw();
+      $('#status').textContent='快照 '+when(data.generatedAt);
+    }catch{
+      $('#status').textContent=data?'更新失敗 · 保留 '+when(data.generatedAt)+' 快照':'資料載入失敗，請按「更新」重試。';
+    }finally{
+      pendingAnalysis=undefined;
+      button.disabled=false;
+    }
+  })();
+  return pendingAnalysis;
+}
+function chooseAnalysis(){
+  const url=new URL(location.href);
+  if(view==='teams')url.searchParams.set('view','teams');
+  else url.searchParams.delete('view');
+  if(showingSchedule())url.searchParams.set('tab','schedule');
+  else url.searchParams.delete('tab');
+  history.replaceState(null,'',url);
+  draw();
+  if(showingSchedule()&&!data?.futureSchedule)void loadAnalysis();
+}
+for(const button of document.querySelectorAll('[data-view]')){
+  button.onclick=()=>{view=button.dataset.view;chooseAnalysis();};
+}
+for(const button of document.querySelectorAll('[data-team-window]')){
+  button.onclick=()=>{teamWindow=button.dataset.teamWindow;chooseAnalysis();};
+}
+$('#analysis-refresh').onclick=()=>loadAnalysis();
+draw();
+void loadAnalysis();

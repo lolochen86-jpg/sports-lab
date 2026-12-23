@@ -63,8 +63,8 @@ export function renderPredictionDisplay({
   if (!rows.length) return '<p>今天與明天暫無可確認賽事。</p>';
   const today = day(Number(now));
   const short = (code, l) => esc(options.shortTeam?.(code,l) ?? code);
-  const team = (code, l, side) => `<div aria-label="${side} ${short(code,l)}">
-    ${options.teamLogo?.(code,l) ?? ''}<strong>${short(code,l)}</strong></div>`;
+  const team = (code, l, side) => `<div class="prediction-team" aria-label="${side} ${short(code,l)}">
+    ${options.teamLogo?.(code,l) ?? ''}<span class="prediction-team-name"><small>${side}</small><strong>${short(code,l)}</strong></span></div>`;
 
   const cards = rows.map(({game,forecast,reason,archive},index) => {
     const g = game;
@@ -80,17 +80,19 @@ export function renderPredictionDisplay({
     const legacy = archive ? `<details class="prediction-history"><summary>自設歷史模型（賽前存檔）</summary>
       <p>未校準的舊模型紀錄。</p>${options.renderArchive?.(archive) ?? '<p>歷史紀錄可在模型研究存檔查看。</p>'}</details>` : '';
     const id = esc(g.id);
+    const odds = probabilityComparison([['近 10 場',lastTen],['Elo',elo],['The Drop',forecast]],short(g.away,g.league),short(g.home,g.league),past);
+    const faceoff = options.renderMatch?.(g);
     return `${dateHeading}<article class="prediction-card prediction-compact">
-      <div class="forecast-top"><time datetime="${esc(g.startAt)}">${clock.format(Date.parse(g.startAt))}</time>
+      ${faceoff || `<div class="forecast-top"><time datetime="${esc(g.startAt)}">${clock.format(Date.parse(g.startAt))}</time>
       <span>${statusLabel[g.status] ?? '未確認'}</span></div>
       <div class="prediction-compact-teams">
         ${team(g.away,g.league,'客隊')}
-        <a href="#game/${encodeURIComponent(g.id)}" class="prediction-compact-score" aria-label="${hasScore ? `比分 ${g.awayScore} 比 ${g.homeScore}，查看賽事來源` : '查看賽事來源'}">${hasScore ? `${g.awayScore} : ${g.homeScore}` : 'VS'}</a>
+        <a href="#game/${encodeURIComponent(g.id)}" class="prediction-compact-score" aria-label="${hasScore ? `比分 ${g.awayScore} : ${g.homeScore}，查看賽事來源` : '查看賽事來源'}">${hasScore ? `<span class="prediction-away">${g.awayScore}</span><span aria-hidden="true" class="prediction-score-separator">–</span><span class="prediction-home">${g.homeScore}</span>` : 'VS'}</a>
         ${team(g.home,g.league,'主隊')}
-      </div>
-      ${probabilityComparison([['近 10 場',lastTen],['Elo',elo],['The Drop',forecast]],short(g.away,g.league),short(g.home,g.league),past)}
+      </div>${odds}`}
       <details class="prediction-compact-details" data-prediction-details="${id}"${options.openGames?.has(g.id) ? ' open' : ''}>
-        <summary>詳細資料</summary>
+        <summary>模型、公式與來源</summary>
+        ${faceoff ? odds : ''}
         ${playerImpactCard(g,playerImpactScenarios,now,options,retainedPlayerImpactScenarios)}
         ${nordbergCard(g,nordbergForecasts,retainedNordbergForecasts,now,options)}
         ${eloPredictionCard(g,eloForecasts,retainedEloForecasts,now)}
@@ -99,5 +101,5 @@ export function renderPredictionDisplay({
       </details>
     </article>`;
   }).join('');
-  return `<p class="prediction-compact-key">勝率圖 左客右主 · 開賽後顯示賽前存檔</p><div class="prediction-grid prediction-compact-grid">${cards}</div>`;
+  return `<p class="prediction-compact-key"><span class="prediction-away">客隊</span>在左，<span class="prediction-home">主隊</span>在右 · 開賽後顯示賽前存檔</p><div class="prediction-grid prediction-compact-grid">${cards}</div>`;
 }

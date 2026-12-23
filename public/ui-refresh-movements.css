@@ -1,0 +1,318 @@
+.injury-workspace,
+.transfer-workspace,
+.transfer-history {
+  --history-ink: #183950;
+  --history-muted: #496779;
+  --history-accent: #07685f;
+  --history-line: #d2e0e8;
+  --history-panel: #fff;
+  --history-track: #f3f8fa;
+}
+
+.injury-workspace h1,
+.transfer-workspace h1 {
+  margin: 0 0 10px;
+  font-size: clamp(23px, 2.6vw, 30px);
+  line-height: 1.25;
+}
+
+.injury-workspace-controls,
+.transfer-workspace-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.injury-workspace-controls .search,
+.transfer-workspace-controls .search {
+  flex: 1 1 225px;
+  min-width: 0;
+  margin: 0;
+}
+
+.injury-workspace .search input,
+.transfer-workspace .search input { min-height: 44px; }
+
+.injury-workspace-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.injury-workspace-filters button,
+.transfer-workspace-advanced,
+.transfer-workspace .move-leagues a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  border: 1px solid var(--history-line);
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: var(--history-panel);
+  color: var(--history-ink);
+  font-size: .85rem;
+  font-weight: 750;
+}
+
+.injury-workspace-filters button { cursor: pointer; }
+.injury-workspace-filters button[aria-pressed="true"],
+.transfer-workspace .move-leagues a[aria-current] {
+  background: var(--history-accent);
+  border-color: var(--history-accent);
+  color: #fff;
+}
+
+.injury-workspace-filters b,
+.history-meta time,
+.history-jersey { font-variant-numeric: tabular-nums; }
+
+.injury-workspace-count,
+.transfer-workspace-count {
+  margin: 8px 0;
+  color: var(--history-muted);
+  font-size: .84rem;
+}
+
+.injury-workspace .people-injuries {
+  grid-template-columns: repeat(auto-fit, minmax(min(310px,100%),1fr));
+  align-items: start;
+  gap: 9px;
+}
+
+.injury-workspace .people-injury-card {
+  border-radius: 12px;
+  padding: 10px 12px 4px;
+  border-color: var(--history-line);
+}
+
+.injury-workspace .people-injury-summary {
+  align-items: start;
+  gap: 6px 8px;
+}
+
+.injury-workspace .people-identity {
+  display: grid;
+  gap: 5px;
+}
+
+.injury-workspace .people-identity strong {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.injury-workspace .people-identity>a>img { width: 42px; height: 42px; }
+.injury-workspace .people-team { flex-wrap: wrap; }
+.injury-workspace .people-injury-tags { justify-content: end; align-items: center; }
+.injury-workspace .people-injury-tags .badge { padding: 4px 7px; border-radius: 6px; font-size: .78rem; }
+.injury-workspace [data-injury-state="OUT"] .people-injury-tags .badge:first-child { color: #892f26; background: #fbe6e2; border-color: #eed1cb; }
+.injury-workspace [data-injury-state="QUESTIONABLE"] .people-injury-tags .badge:first-child,
+.injury-workspace [data-injury-state="DOUBTFUL"] .people-injury-tags .badge:first-child { color: #744011; background: #f8ebd2; border-color: #ead8b1; }
+.injury-workspace [data-injury-state="CONFLICT"] .people-injury-tags .badge:first-child { color: #514176; background: #eae7f7; border-color: #ded8f0; }
+.injury-workspace .people-injury-card .people-disclosure {
+  border-top: 1px solid var(--history-line);
+  margin: 6px 0 0;
+  border-radius: 0;
+}
+
+.injury-workspace .people-injury-card .people-disclosure>summary,
+.injury-workspace > .people-disclosure>summary,
+.transfer-workspace > .people-disclosure>summary,
+.transfer-history .history-details>summary {
+  min-height: 44px;
+  padding-block: 11px;
+  color: var(--history-accent);
+  font-weight: 750;
+}
+
+.injury-workspace .people-injury-card .people-disclosure-body {
+  padding: 0 0 6px;
+}
+
+.injury-workspace .inj-observation + .inj-observation {
+  padding-top: 4px;
+  border-top: 1px solid var(--history-line);
+}
+
+.transfer-workspace .move-leagues { margin: 0; }
+.transfer-workspace-advanced { color: var(--history-accent); }
+.standalone-transfers .transfer-toolbar :is(button,input,select) { min-height: 44px; }
+
+.sports-polish .transfer-history,
+.transfer-workspace .transfer-history {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+  margin: 8px 0;
+  padding: 11px 14px 3px;
+  border: 1px solid var(--history-line);
+  border-radius: 12px;
+  background: var(--history-panel);
+  color: var(--history-ink);
+  min-width: 0;
+}
+
+.history-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 6px 10px;
+}
+
+.sports-polish .transfer-history .person {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sports-polish .transfer-history .person img {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--history-track);
+}
+
+.sports-polish .transfer-history .person strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.3;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.transfer-history .person small,
+.history-meta time {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--history-muted);
+  font-size: .8rem;
+}
+
+.transfer-history .person strong .profile-link {
+  color: var(--history-accent);
+  font-size: inherit;
+}
+
+.history-meta { display: grid; gap: 3px; justify-items: end; flex: none; }
+.history-meta time { white-space: nowrap; }
+.history-meta small {
+  border-radius: 4px;
+  color: #744011;
+  background: #f8ebd2;
+  font-size: .73rem;
+  padding: 2px 5px;
+  font-weight: 750;
+}
+
+.sports-polish .transfer-history .history-track {
+  min-width: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(77px,1fr);
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--history-line);
+  border-radius: 8px;
+  background: var(--history-track);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.sports-polish .transfer-history .history-stop {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 3px;
+  align-self: stretch;
+  padding: 6px 8px;
+}
+
+.transfer-history .history-stop + .history-stop {
+  border-inline-start: 1px solid var(--history-line);
+}
+
+.sports-polish .transfer-history .history-stop > small {
+  margin: 0;
+  font-size: .75rem;
+  color: var(--history-muted);
+}
+
+.transfer-history .club {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.transfer-history .club img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: none;
+}
+
+.transfer-history .club strong {
+  font-size: .9rem;
+  color: var(--history-ink);
+  overflow-wrap: anywhere;
+}
+
+.transfer-history .history-jersey {
+  margin: 0;
+  color: var(--history-accent);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.transfer-history .history-jersey.pending { color: var(--history-muted); font-size: .88rem; }
+.sports-polish .transfer-history .history-details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--history-line);
+  border-radius: 0;
+  background: transparent;
+  min-width: 0;
+}
+
+.transfer-history .history-details p { margin: 0 0 7px; }
+.transfer-history .history-receipts {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.transfer-history .history-details p,
+.transfer-history .history-receipts li {
+  color: var(--history-muted);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.transfer-history .history-receipts li { padding: 5px 0; }
+.transfer-history .history-receipts li + li { border-top: 1px solid var(--history-line); }
+
+@media (min-width: 760px) {
+  .sports-polish .transfer-history,
+  .transfer-workspace .transfer-history {
+    grid-template-columns: minmax(175px,.75fr) minmax(0,2fr);
+    align-items: start;
+    column-gap: 12px;
+  }
+  .transfer-history .history-heading { flex-wrap: wrap; }
+  .transfer-history .history-details { grid-column: 1/-1; }
+}
+
+@media (max-width: 560px) {
+  .injury-workspace-controls .search,
+  .transfer-workspace-controls .search { flex-basis: 100%; }
+  .sports-polish .transfer-history,
+  .transfer-workspace .transfer-history { padding-inline: 10px; }
+  .sports-polish .transfer-history .history-stop { padding-inline: 5px; }
+  .transfer-history .club img { width: 18px; height: 18px; }
+}

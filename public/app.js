@@ -2,7 +2,13 @@ import {homeGameStatus} from './home-dashboard.js?v=compact-all-20261122';
 import {renderNbaShotEfficiency} from './nba-advanced-view.js?v=20261122';
 import {nbaShotEfficiency} from './nba-shot-efficiency.js?v=20261122';
 import {homeNbaTop} from './home-nba-top.js?v=compact-all-20261122';
-import {renderPredictionDisplay} from './prediction-provider.js?v=compact-20261122';
+import {renderPredictionDisplay} from './prediction-provider.js?v=ui-refresh-20261123';
+import {buildFutureSchedule} from './future-schedule-model.js?v=future-schedule';
+import {createFutureGameIdentity} from './future-game-identity.js?v=schedule-filters';
+import {buildPostgameComparison} from './postgame-comparison.js';
+import {postgamePanel,fillPostgamePeriods} from './postgame-view.js';
+import {createAvatarWallData} from './team-avatar-data.js';
+import {renderAvatarMatch,avatarGuide} from './avatar-match-wall.js';
 import {predictionWalkthrough} from './prediction-walkthrough.js?v=formula-20261110';
 import {loadPlayerQuarterScores} from './player-quarter-view.js?v=20261110';
 import {quarterPredictionCard} from './quarter-prediction.js?v=20261109';
@@ -10,21 +16,25 @@ import { taipeiDay, nextTaipeiMidnight, todayPredictions } from './today-predict
 import {buildRookieRoster,filterRookies,partitionAppearances,rankRookies} from './rookie-filter.js?v=ranked-20261106';
 import {parseNbaSupplement} from './nba-supplement.js?v=plusminus-20261106';
 import {twoPointStats} from './nba-basic-stats.js';
-import {renderNbaRosterCard} from './nba-roster-card.js?v=people-compact-20261122';
+import {renderNbaRosterCard} from './nba-roster-card.js?v=ui-refresh-20261123';
 import {rankNbaRoster} from './nba-roster-ranking.js?v=compact-20261112';
 import {loadNbaGameLog} from './nba-game-log.js?v=20261112';
 import {playerChineseText,playerNameCreditHtml} from './player-names.js?v=20261111';
 import {nbaRatingBadge,nbaRatingPanel} from './nba-player-rating.js?v=20261111';
 import {mlbRatingSummary,mlbRatingDetails} from './mlb-rating.js?v=20261112-compact';
-import {teamScores,rosterStatus} from './team-readiness.js';
-import {orderConference,gamesBehind} from './playoff-race.js';
+import {renderPlayoffRace} from './playoff-view.js?v=ui-refresh-20261123';
+import {orderConference} from './playoff-race.js';
 import {improvementRanking,declineRanking,improvementSpecs} from './improvement.js?v=decline-20261115';
-import {movements,movementReviewDate} from './movements.js';
+import {renderMovementWorkspace,renderInjuryWorkspace} from './ui-refresh-movements.js?v=ui-refresh-20261123';
 import {compositeBoard,classifyExperience,dimensions} from './composite.js';
-import {createSnapshotRefresh} from './snapshot-refresh.js';
+import {createSnapshotRefresh,selectGameDate} from './snapshot-refresh.js?v=schedule-links';
 import {teams,players,playerIds,rookieAssets} from './localization.js';
-import {renderMlbRoster,renderMlbProfile,rosterPlayer} from './mlb-rosters.js?v=people-compact-20261122';
-let predictionTimer;let data;const ui={league:'NBA',date:'',query:'',injuryQuery:'',injuryMode:'all'};
+import {renderMlbRoster,renderMlbProfile,rosterPlayer} from './mlb-rosters.js?v=ui-refresh-20261123';
+let predictionTimer;let data;const ui={league:'NBA',date:'',selectedDate:'',query:'',injuryMode:'known'};
+const scheduleReturn='./analysis.html?view=teams&tab=schedule';
+function fromFutureSchedule(){
+  return location.hash.startsWith('#game/')&&new URLSearchParams(location.search).get('from')==='future-schedule';
+}
 const $=s=>document.querySelector(s),esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={nba:'NBA 官方',espn:'ESPN',cbs:'CBS',fox:'FOX',rotowire:'RotoWire',mlb:'MLB 官方',statshub:'StatsHub',hoopslab:'HoopsLab'};
 const statuses={final:'已完賽',live:'進行中',scheduled:'未開賽',postponed:'延期',unknown:'未確認',conflict:'狀態衝突'};
@@ -53,6 +63,10 @@ function mlbContext(p){const n=data.mlbPlayerNumbers,number=n?.players?.find(x=>
 function chart(label,values,total){return `<article class="chart-card"><h3>${label}</h3>${values.map(([name,n])=>`<div class="chart-row"><div><span>${name}</span><strong>${n}</strong></div><div class="chart-track"><i style="width:${total?Math.round(100*n/total):0}%"></i></div></div>`).join('')}<small>合計 / Total：${total}</small></article>`;}
 function predictionScenario(p){return p.archivedPregame?(p.archivedScenario??(data.injuryScenarios??[]).find(x=>x.gameId===p.gameId&&Date.parse(x.generatedAt)>=Date.parse(p.generatedAt)&&Date.parse(x.generatedAt)<Date.parse(p.startAt))):(data.injuryScenarios??[]).find(x=>x.gameId===p.gameId);}
 function injuryScenarioCard(p){const s=predictionScenario(p);if(!s)return `<div class="scenario-box"><h3>傷病情境 / Injury scenario</h3><p>資料尚未建立，等待更新。</p></div>`;if(s.status!=='experimental')return `<div class="scenario-box"><h3>傷病情境 / Injury scenario</h3><p><strong>待確認 / Pending：</strong>${esc(s.reason)}</p>${s.unresolved?.length?`<details><summary>查看 ${s.unresolved.length} 位待確認球員</summary>${s.unresolved.map(x=>`<p>${esc(teamInfo(x.team).zh)} · ${esc(playerZh({name:x.player,espnId:x.espnId}))} / ${esc(x.player)} · ${esc(injuryNames[x.status]??x.status)}${x.detail?'：'+esc(x.detail):''}</p>`).join('')}</details>`:''}</div>`;return `<div class="scenario-box"><h3>傷病情境 / Injury scenario</h3><div class="scenario-numbers"><div><span>客隊勝率 / Away</span><strong>${percent(s.awayWinProbability)}</strong><small>預估得分 / Points ${s.expectedAway}</small></div><div><span>主隊勝率 / Home</span><strong>${percent(s.homeWinProbability)}</strong><small>預估得分 / Points ${s.expectedHome}</small></div></div><p><strong>${s.unresolved?.length?`不完整：${s.unresolved.length} 位球員待確認或缺少紀錄。`: `僅限來源列出的缺陣狀態。`}</strong>納入 ${s.players.length} 位符合條件的缺陣球員；未校準，並非完整陣容預測。</p>${s.unresolved?.length?`<details><summary>查看 ${s.unresolved.length} 位尚未納入的球員</summary>${s.unresolved.map(x=>`<p>${esc(teamInfo(x.team).zh)} · ${esc(playerZh({name:x.player,espnId:x.espnId}))} / ${esc(x.player)} · ${esc(injuryNames[x.status]??x.status)}${x.detail?'：'+esc(x.detail):''}</p>`).join('')}</details>`:''}<details><summary>查看球員、假設及限制</summary><p>${esc(s.assumption)}</p>${s.players.map(x=>`<p>${esc(teamInfo(x.team).zh)} · ${esc(playerZh({name:x.player,espnId:x.espnId}))} / ${esc(x.player)}：${x.games} 場、${x.minutes} 分鐘、${x.points} 分，假設影響 ${x.adjustment} 分。${link(x.source,'球員紀錄')} ${x.injurySources.map(y=>link(y.reference,names[y.provider]??y.provider)).join(' · ')}</p>`).join('')||'<p>來源未列出符合條件的缺陣球員；不代表全員健康。</p>'}${s.limitations.map(x=>`<p>${esc(x)}</p>`).join('')}</details></div>`;}
+function predictionHtml(games,league,now,openGames,showArena=true){
+ const renderArchive=p=>`<div class="prediction-values"><div><span>客隊勝率</span><strong>${percent(p.awayWinProbability)}</strong><small>預估得分 ${Number.isFinite(p.expectedAway)?esc(p.expectedAway):'—'}</small></div><div><span>主隊勝率</span><strong>${percent(p.homeWinProbability)}</strong><small>預估得分 ${Number.isFinite(p.expectedHome)?esc(p.expectedHome):'—'}</small></div></div><p class="prediction-note">舊模型 ${esc(p.model??'未提供')} · 產生 ${fmt(p.generatedAt)}</p>${quarterPredictionCard(p,shortTeam(p.away,p.league),shortTeam(p.home,p.league))}${predictionWalkthrough(p,p.archivedScenario??null,{shortTeam,injuryNames,providerNames:names})}`;
+return renderPredictionDisplay({games,external:data.externalPredictions??[],retainedExternal:data.retainedExternalPredictions??[],eloForecasts:data.eloForecasts??[],retainedEloForecasts:data.retainedEloForecasts??[],playerImpactScenarios:data.playerImpactScenarios??[],retainedPlayerImpactScenarios:data.retainedPlayerImpactScenarios??[],nordbergForecasts:data.nordbergForecasts??[],retainedNordbergForecasts:data.retainedNordbergForecasts??[],archived:[...(data.retainedPredictions??[]),...(data.legacyResearchPredictions??[])],league,now},{renderMatch:showArena ? avatarRenderer(league,now) : null,shortTeam,teamLogo,renderArchive,openGames,playerName:(p,league='NBA')=>league==='MLB'?playerChineseText({name:p.name,id:p.id,league}):playerZh({name:p.name,espnId:p.id})});
+}
 function predictions(){
  
   const source = data.dropSourceStatus;
@@ -68,9 +82,8 @@ function predictions(){
       <p>The Drop Coverage ${esc(sourceLabel)} · 核對 ${Number(source?.available ?? 0)}／${Number(source?.total ?? 0)} 場。來源未將球隊勝率與比分計入公開成績評分，未提供完整公式與逐節預測。MLB 尚無此來源預測。</p>
       ${infoBanner()}
     </details>
-  </div><div id="prediction-list"></div>`;
- const renderArchive=p=>`<div class="prediction-values"><div><span>客隊勝率</span><strong>${percent(p.awayWinProbability)}</strong><small>預估得分 ${Number.isFinite(p.expectedAway)?esc(p.expectedAway):'—'}</small></div><div><span>主隊勝率</span><strong>${percent(p.homeWinProbability)}</strong><small>預估得分 ${Number.isFinite(p.expectedHome)?esc(p.expectedHome):'—'}</small></div></div><p class="prediction-note">舊模型 ${esc(p.model??'未提供')} · 產生 ${fmt(p.generatedAt)}</p>${quarterPredictionCard(p,shortTeam(p.away,p.league),shortTeam(p.home,p.league))}${predictionWalkthrough(p,p.archivedScenario??null,{shortTeam,injuryNames,providerNames:names})}`;
- const render=()=>{clearTimeout(predictionTimer);const now=Date.now(),games=allGames(),external=data.externalPredictions??[],saved=data.retainedExternalPredictions??[];const deadlines=[nextTaipeiMidnight(now),...games.map(g=>Date.parse(g.startAt)),...external.flatMap(p=>[Date.parse(p.sourceUpdatedAt)+8*3600000,Date.parse(p.observedAt)+8*3600000]),...(data.eloForecasts??[]).flatMap(p=>[Date.parse(p.generatedAt)+72*3600000,Date.parse(p.observedAt)+72*3600000]),...(data.playerImpactScenarios??[]).map(p=>Date.parse(p.generatedAt)+24*3600000),...(data.nordbergForecasts??[]).flatMap(p=>[Date.parse(p.generatedAt)+72*3600000,Date.parse(p.observedAt)+72*3600000,Date.parse(p.dataObservedAt)+72*3600000])].filter(t=>Number.isFinite(t)&&t>now);if(deadlines.length)predictionTimer=setTimeout(render,Math.min(...deadlines)-now+100);const list=$('#prediction-list');const openGames=new Set([...list.querySelectorAll('.prediction-compact-details[open]')].map(item=>item.dataset.predictionDetails));list.innerHTML=renderPredictionDisplay({games,external,retainedExternal:saved,eloForecasts:data.eloForecasts??[],retainedEloForecasts:data.retainedEloForecasts??[],playerImpactScenarios:data.playerImpactScenarios??[],retainedPlayerImpactScenarios:data.retainedPlayerImpactScenarios??[],nordbergForecasts:data.nordbergForecasts??[],retainedNordbergForecasts:data.retainedNordbergForecasts??[],archived:[...(data.retainedPredictions??[]),...(data.legacyResearchPredictions??[])],league:ui.league,now},{shortTeam,teamLogo,renderArchive,openGames,playerName:(p,league='NBA')=>league==='MLB'?playerChineseText({name:p.name,id:p.id,league}):playerZh({name:p.name,espnId:p.id})});};
+  </div>${avatarGuide(data)}<div id="prediction-list"></div>`;
+ const render=()=>{clearTimeout(predictionTimer);const now=Date.now(),games=allGames(),external=data.externalPredictions??[],saved=data.retainedExternalPredictions??[];const deadlines=[nextTaipeiMidnight(now),...games.map(g=>Date.parse(g.startAt)),...external.flatMap(p=>[Date.parse(p.sourceUpdatedAt)+8*3600000,Date.parse(p.observedAt)+8*3600000]),...(data.eloForecasts??[]).flatMap(p=>[Date.parse(p.generatedAt)+72*3600000,Date.parse(p.observedAt)+72*3600000]),...(data.playerImpactScenarios??[]).map(p=>Date.parse(p.generatedAt)+24*3600000),...(data.nordbergForecasts??[]).flatMap(p=>[Date.parse(p.generatedAt)+72*3600000,Date.parse(p.observedAt)+72*3600000,Date.parse(p.dataObservedAt)+72*3600000])].filter(t=>Number.isFinite(t)&&t>now);if(deadlines.length)predictionTimer=setTimeout(render,Math.min(...deadlines)-now+100);const list=$('#prediction-list');const openGames=new Set([...list.querySelectorAll('.prediction-compact-details[open]')].map(item=>item.dataset.predictionDetails));list.innerHTML=predictionHtml(games,ui.league,now,openGames);};
  document.querySelectorAll('[data-league]').forEach(b=>b.onclick=()=>{ui.league=b.dataset.league;document.querySelectorAll('[data-league]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});render();});render();
 }
 function compactEvidence(label, html) {
@@ -167,15 +180,22 @@ function rankings(){
  const nbaSpecs=[['avgPoints','場均得分 / Points per game'],['avgRebounds','場均籃板 / Rebounds per game'],['avgAssists','場均助攻 / Assists per game'],['avgSteals','場均抄截 / Steals per game'],['avgBlocks','場均阻攻 / Blocks per game'],['avgTurnovers','場均失誤 / Turnovers per game'],['fieldGoalPct','投籃命中率 / Field goal %'],['threePointFieldGoalPct','三分命中率 / Three-point %'],['freeThrowPct','罰球命中率 / Free throw %']];
  const mlbNames={homeRuns:'全壘打 / Home runs',battingAverage:'打擊率 / Batting average',runsBattedIn:'打點 / RBIs',stolenBases:'盜壘 / Stolen bases',earnedRunAverage:'防禦率 / ERA',strikeouts:'三振 / Strikeouts',wins:'勝投 / Wins',saves:'救援成功 / Saves'};
  const parts=location.hash.slice(1).split('/');const league=parts[1],kind=parts[2],key=parts[3];
- const title=heading('LEADERBOARDS','數據排行','');
+ const title=heading('LEADERBOARDS','分項排行榜','');
  const back=(href,label)=>`<a class="rank-back" href="${href}">← ${label}</a>`;
- if(!['NBA','MLB'].includes(league)){$('#main').innerHTML=title+`<div class="compact-tabs"><a href="#rankings/NBA"><strong>NBA</strong></a><a href="#rankings/MLB"><strong>MLB</strong></a></div>`;return;}
- const card=(category,label,group)=>`<a class="rank-category compact-category" href="#rankings/${league}/${group}/${category}"><strong>${esc(label.split(' / ')[0])}</strong></a>`;
+ const leagueNav=`<nav class="compact-tabs player-league-switch" aria-label="排行榜聯盟">${['NBA','MLB'].map(item=>`<a href="#rankings/${item}"${item===league?' aria-current="page"':''}>${item}</a>`).join('')}</nav>`;
+ if(!['NBA','MLB'].includes(league)){$('#main').innerHTML=title+leagueNav;return;}
+ const units={avgPoints:'PTS',avgRebounds:'REB',avgAssists:'AST',avgSteals:'STL',avgBlocks:'BLK',avgTurnovers:'TOV',fieldGoalPct:'FG%',threePointFieldGoalPct:'3P%',freeThrowPct:'FT%',homeRuns:'HR',battingAverage:'AVG',runsBattedIn:'RBI',stolenBases:'SB',earnedRunAverage:'ERA',strikeouts:'SO',wins:'W',saves:'SV',pct:'PCT'};
+ const card=(category,label,group)=>`<a class="rank-category compact-category" href="#rankings/${league}/${group}/${category}"${group===kind&&category===key?' aria-current="page"':''}><strong>${esc(label.split(' / ')[0].replace(/^場均/,''))}</strong><small>${units[category]}</small></a>`;
+ const categoryGrid=(group,items)=>`<div class="rank-grid">${items.map(([category,label])=>card(category,label,group)).join('')}</div>`;
  const mlbGroups={hitting:[['homeRuns','全壘打 / Home runs'],['battingAverage','打擊率 / Batting average'],['runsBattedIn','打點 / RBIs'],['stolenBases','盜壘 / Stolen bases']],pitching:[['earnedRunAverage','防禦率 / ERA'],['strikeouts','三振 / Strikeouts'],['wins','勝投 / Wins'],['saves','救援成功 / Saves']]};
  const allowed=league==='NBA'?{nba:nbaSpecs,team:nbaSpecs}: {...mlbGroups,standings:[['pct','勝率 / Win percentage']]};
- if(!kind||!key||!allowed[kind]?.some(x=>x[0]===key)){$('#main').innerHTML=title+back('#rankings','選聯盟')+`<h2 class="rank-section-title">${league} 球員</h2>`+(league==='NBA'?`<div class="rank-grid">${nbaSpecs.map(([k,l])=>card(k,l,'nba')).join('')}</div>`:`<h3 class="rank-subtitle">打擊</h3><div class="rank-grid">${mlbGroups.hitting.map(([k,l])=>card(k,l,'hitting')).join('')}</div><h3 class="rank-subtitle">投球</h3><div class="rank-grid">${mlbGroups.pitching.map(([k,l])=>card(k,l,'pitching')).join('')}</div>`)+`<h3 class="rank-subtitle">球隊</h3><div class="rank-grid">${(league==='NBA'?nbaSpecs:allowed.standings).map(([k,l])=>card(k,l,league==='NBA'?'team':'standings')).join('')}</div>`;return;}
+ if(!kind||!key||!Object.hasOwn(allowed,kind)||!allowed[kind].some(x=>x[0]===key)){
+   const players=league==='NBA'?categoryGrid('nba',nbaSpecs):`<h3 class="rank-subtitle">打擊</h3>${categoryGrid('hitting',mlbGroups.hitting)}<h3 class="rank-subtitle">投球</h3>${categoryGrid('pitching',mlbGroups.pitching)}`;
+   $('#main').innerHTML=title+leagueNav+`<h2 class="rank-section-title">球員</h2>`+players+`<h3 class="rank-subtitle">球隊</h3>`+(league==='NBA'?categoryGrid('team',nbaSpecs):categoryGrid('standings',allowed.standings));
+   return;
+ }
  const group=groups[kind][1];const label=allowed[kind].find(x=>x[0]===key)?.[1]??'排行榜';
- $('#main').innerHTML=title+back('#rankings/'+league,'返回 '+league+' 數據項目')+`<div id="ranking-results" aria-live="polite"></div>`;
+ $('#main').innerHTML=title+leagueNav+categoryGrid(kind,allowed[kind])+back('#rankings/'+league,'其他項目')+`<div id="ranking-results" aria-live="polite"></div>`;
  let limit=30;
  const draw=()=>{const out=$('#ranking-results');if(!group||group.stale){out.innerHTML=empty('資料暫時無法取得，等待下次更新 / Data unavailable');return;}let rows=[],season='',source='',observed='';
  if(kind==='team'){const all=group.teams.filter(x=>!x.stale&&x.stats?.gamesPlayed>0&&x.seasonYear&&x.seasonType&&Date.now()-Date.parse(x.observedAt)<24*3600000);const year=Math.max(0,...all.map(x=>x.seasonYear));const counts={};all.filter(x=>x.seasonYear===year).forEach(x=>counts[x.seasonType]=(counts[x.seasonType]||0)+1);const phase=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];const peers=all.filter(x=>x.seasonYear===year&&x.seasonType===phase&&Number.isFinite(x.stats[key]));season=peers[0]?.season+' · '+(phase==='Regular Season'?'例行賽 / Regular Season':phase??'');source=peers[0]?.source;observed=peers.map(x=>x.observedAt).sort()[0];rows=peers.map(x=>({team:x.team,value:x.stats[key],games:x.stats.gamesPlayed,source:x.source,observed:x.observedAt}));}
@@ -296,12 +316,7 @@ function playerProfile(league,id){
  const url=`https://statsapi.mlb.com/api/v1/people/${id}/stats?stats=season&group=hitting,pitching&season=${season}`;fetch(url,{signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('MLB 資料不可用');return r.json();}).then(d=>{const el=document.getElementById('mlb-player-stats');if(!el||location.hash!==`#player/mlb/${id}`)return;const stats=(d.stats??[]).flatMap(g=>(g.splits??[]).filter(x=>String(x.season)===String(season)&&x.stat).map(x=>({group:g.group?.displayName,team:x.team?.name,stat:x.stat})));el.innerHTML=stats.length?`<p>MLB 官方資料 · 讀取時間 ${fmt(new Date().toISOString())}（台灣時間） · ${link(url,'原始資料')}</p>`+stats.map(x=>`<h3>${x.group==='hitting'?'打擊 / Hitting':'投球 / Pitching'}${x.team?' · '+esc(mlbTeamName(x.team)):''}</h3>${profileTiles(x.stat,x.group==='hitting'?mlbHittingStats:mlbPitchingStats)}`).join(''):empty('官方來源目前沒有此球季數據');}).catch(()=>{const el=document.getElementById('mlb-player-stats');if(el&&location.hash===`#player/mlb/${id}`)el.innerHTML=empty('MLB 官方數據目前無法讀取，請稍後再試');});
 }
 function movementsPage(){
- const league=location.hash.split('/')[1]||'NBA';
- const records=movements.filter(x=>x.league===league).sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
- const period=league==='NBA'?'2025–26 球季結束後 · 2026 年休賽季':'2026 球季結束後 · 2026–27 休賽季';
- const describeTeam=code=>league==='NBA'?teamText(code):mlbTeamName(code);
- $('#main').innerHTML=heading('OFFSEASON PLAYER MOVEMENT','球員轉隊','依正式交易與自由球員簽約整理，最新日期排在前面。')+`<div class="people-tabs move-leagues"><a class="rank-league ${league==='NBA'?'move-active':''}" href="#movements/NBA">NBA</a><a class="rank-league ${league==='MLB'?'move-active':''}" href="#movements/MLB">MLB</a></div><details class="people-disclosure"><summary>${esc(period)} · 部分已核對</summary><div class="people-disclosure-body"><p>人工核對 ${esc(movementReviewDate)}。</p><p>目前是已核對的部分紀錄，尚非完整名單；不會隨網站賽程自動更新。日期依聯盟公布日期（美國當地），球員連續換隊會保留每一次紀錄。MLB 休賽季仍在進行。</p>${league==='NBA'?link('https://www.nba.com/news/2026-offseason-trade-tracker','NBA 官方交易清單'):link('https://www.mlb.com/news/mlb-2026-2027-free-agents-trades-offseason-transaction-tracker','MLB 官方休賽季追蹤')}</div></details><label class="search movement-search">⌕ <input id="movement-search" type="search" placeholder="搜尋球員或球隊" aria-label="搜尋球員或球隊"></label><div id="movement-results"></div>`;
- let limit=24;const render=()=>{const q=document.querySelector('#movement-search').value.trim().toLowerCase();const rows=records.filter(r=>`${r.name} ${r.zh??playerZh({name:r.name})} ${describeTeam(r.from)} ${describeTeam(r.to)} ${r.date}`.toLowerCase().includes(q));document.querySelector('#movement-results').innerHTML=`<p class="result-label">${rows.length} 筆已核對</p><div class="movement-list">${rows.slice(0,limit).map(r=>{const matching=league==='NBA'?(data.rosterDatabase?.teams??[]).flatMap(t=>t.players??[]).filter(p=>p.name.toLowerCase()===r.name.toLowerCase()):[];const pid=matching.length===1?matching[0].id:null;return `<article class="movement-card people-move"><div class="movement-date"><strong>${esc(r.date)}</strong><span>${esc(r.type)}</span></div><div class="movement-person">${pid?peopleIdentity({name:r.name,espnId:pid}):`<div class="player-cell"><div><strong>${esc(r.zh??playerZh({name:r.name}))}</strong><small>${esc(r.name)}</small></div></div>`}</div><div class="movement-teams"><div><strong title="${esc(describeTeam(r.from))}">${esc(league==='NBA'?shortTeam(r.from):describeTeam(r.from))}</strong></div><span aria-hidden="true">→</span><div><strong title="${esc(describeTeam(r.to))}">${esc(league==='NBA'?shortTeam(r.to):describeTeam(r.to))}</strong></div></div><div class="movement-source">${link(r.source,'官方來源')}</div></article>`;}).join('')||empty('沒有符合條件的換隊紀錄')}</div>${peopleMore("movement-more",limit,rows.length)}`;const more=$('#movement-more');if(more)more.onclick=()=>{limit+=24;render();};};document.querySelector('#movement-search').oninput=()=>{limit=24;render();};render();
+  renderMovementWorkspace($('#main'),data,{league:location.hash.split('/')[1],shortTeam});
 }
 function improvementPage(){
  const d=data.improvement,part=location.hash.split('/')[1];
@@ -324,43 +339,9 @@ function declinePage(){
  const rows=declineRanking(d.current,d.previous,part);$('#main').innerHTML=title+info+menu+`<h2 class="rank-section-title">${esc(label)} · 退步排行</h2><p class="fine-print">${rows.length} 人符合條件；以下依未四捨五入的退步幅度排序。</p>`+(rows.length?`<div class="table-wrap"><table><thead><tr><th>排名</th><th>球員</th><th>上季場均</th><th>今年場均</th><th>變化</th><th>今年名次</th><th>出賽<br>今／上季</th></tr></thead><tbody>${rows.map((p,i)=>`<tr><td><strong>${i+1}</strong></td><td>${peopleIdentity({...p,espnId:p.id})}</td><td>${p.previous.stats[part].toFixed(2)}</td><td>${p.stats[part].toFixed(2)}</td><td><strong>${p.change.toFixed(2)}</strong></td><td>${p.currentRank}</td><td>${p.stats.gamesPlayed} / ${p.previous.stats.gamesPlayed}</td></tr>`).join('')}</tbody></table></div>`:empty('目前沒有符合條件的退步球員'));
 }
 function playoffPage(){
-  const league=location.hash.split('/')[1]||'NBA', nba=data.nbaConferenceStandings, mlb=data.leaderboards?.standings;
-  const menu=`<nav class="compact-tabs" aria-label="季後賽聯盟">${['NBA','MLB'].map(l=>`<a href="#playoffs/${l}" ${l===league?'aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
-  const title=heading('PLAYOFF','季後賽衝刺榜','')+menu;
-  const scoreText=entry=>entry?entry.score.toFixed(1):'—';
-  const table=(name,rows,renderRow)=>`<section class="content-section compact-standings"><h2>${esc(name)}</h2><div class="table-wrap"><table><thead><tr>
-    <th>名次</th><th>球隊</th><th>勝敗</th><th>勝率</th><th>分數</th><th>明細</th>
-    </tr></thead><tbody>${rows.map(renderRow).join('')}</tbody></table></div></section>`;
-  if(league==='NBA'){
-    if(!nba?.groups||nba.stale||Date.now()-Date.parse(nba.observedAt)>86400000){$('#main').innerHTML=title+empty('NBA 戰績不可用或已過期');return;}
-    const info=teamScores(nba.groups);
-    $('#main').innerHTML=title+`<p class="compact-note">${esc(nba.season)} · 暫列戰績</p>`+nba.groups.map(g=>{
-      const rows=orderConference(g.rows), six=rows[5], ten=rows[9];
-      const gap=(row,target)=>{
-        const value=target?gamesBehind(row,target):null;
-        return Number.isFinite(value)?value===0?'—':`${value<0?'領先':'落後'} ${Math.abs(value).toFixed(1)}`:'—';
-      };
-      return table(g.name==='Eastern Conference'?'東區':'西區',rows,r=>{
-        const roster=rosterStatus(r.team,data.rosterDatabase,data.injuries,data.generatedAt);
-        const evidence=`<p>第 6 名 ${gap(r,six)} · 第 10 名 ${gap(r,ten)}<br>剩餘 ${Math.max(0,82-r.wins-r.losses)} 場 · ${esc(r.streak??'—')} · 近十場 ${esc(r.lastTen??'—')}</p>
-          ${roster?`<p>缺陣 ${roster.out} · 待定 ${roster.uncertain} · 未確認 ${roster.unknown}／名單 ${roster.total}<br>名單 ${fmt(roster.observedAt)} · ${link(roster.source,'來源')}</p>`:'<p>陣容資料不足</p>'}<p>可補強人數待確認</p>`;
-        return `<tr><td>${r.rank}</td><td><div class="ranking-team" title="${esc(teamText(r.team))}">${teamLogo(r.team)}<strong>${esc(shortTeam(r.team))}</strong></div></td><td>${r.wins}–${r.losses}</td><td>${r.pct.toFixed(3)}</td><td>${scoreText(info.scores[r.team])}</td><td>${compactEvidence('看明細',evidence)}</td></tr>`;
-      });
-    }).join('')+compactEvidence('資料來源與分數方法',`<p>${fmt(nba.observedAt)} 取得（台灣時間） · ${link(nba.source,'ESPN 分區戰績')}</p>
-      <p>勝率相同並列，尚未套用官方同分規則。第 6、10 名分界僅供觀察。剩餘按 82 場計算；實際席次依聯盟規則。</p>
-      <p>${info.sample} 隊同快照的勝率、場均得分、場均失分百分位各占三分之一，滿分 100。場均受節奏影響，傷病及名單另外保留。正式及雙向合約資料不足，無法可靠計算空位。<a href="#injuries">查看傷病</a></p>${infoBanner()}`);
-    return;
-  }
-  if(league!=='MLB'||!mlb?.rows||mlb.stale||Date.now()-Date.parse(mlb.observedAt)>86400000){$('#main').innerHTML=title+empty('MLB 戰績不可用或已過期');return;}
-  const info=teamScores([{rows:mlb.rows.map(r=>({team:String(r.teamId),pct:r.pct,pointsFor:Number.isFinite(r.runsScored)&&r.games>0?r.runsScored/r.games:null,pointsAgainst:Number.isFinite(r.runsAllowed)&&r.games>0?r.runsAllowed/r.games:null}))}]);
-  const labels={201:'美聯東區',202:'美聯中區',200:'美聯西區',204:'國聯東區',205:'國聯中區',203:'國聯西區'};
-  const nearEnd=mlb.rows.every(r=>r.games>=160);
-  $('#main').innerHTML=title+`<p class="compact-note">${esc(mlb.season)} 例行賽${nearEnd?' · 後段或已結束':''}</p>`+Object.entries(labels).map(([id,name])=>{
-    const rows=mlb.rows.filter(r=>String(r.division)===id).sort((a,b)=>Number(a.divisionRank??99)-Number(b.divisionRank??99));
-    return table(name,rows,r=>`<tr><td>${esc(r.divisionRank??'—')}</td><td><div class="ranking-team" title="${esc(mlbTeamName(r.name))}"><img width="30" height="30" src="https://www.mlbstatic.com/team-logos/${encodeURIComponent(r.teamId)}.svg" alt="" onerror="this.hidden=true"><strong>${esc(mlbTeamName(r.name).split(' / ')[0])}</strong></div></td><td>${r.wins}–${r.losses}</td><td>${r.pct.toFixed(3)}</td><td>${scoreText(info.scores[String(r.teamId)])}</td><td>${compactEvidence('看明細',`<p>${r.games} 場 · 陣容資料不足 · 可補強人數待確認</p>`)}</td></tr>`);
-  }).join('')+compactEvidence('資料來源與分數方法',`<p>${fmt(mlb.observedAt)} 取得 · ${link(mlb.source,'MLB 官方分區')}</p><p>保留官方例行賽排名；季後賽、外卡及晉級須另查。</p><p>${info.sample} 隊的勝率、場均得分、場均失分百分位各占三分之一。分數未包含傷病。</p>${infoBanner()}`);
+  const [,league='NBA',region='east']=location.hash.slice(1).split('/');
+  $('#main').innerHTML=renderPlayoffRace(data,league,{heading,esc,link,fmt,empty,infoBanner,compactEvidence,teamText,shortTeam,teamLogo,mlbTeamName,region});
 }
-
 function dailyPage(){
   const now=Date.now(), today=taipeiDay(now), valid=now-Date.parse(data.generatedAt)<8*3600000;
   const games=valid?data.games.filter(g=>g.date===today && !g.conflicts.length && g.sourceCount>=2):[];
@@ -411,78 +392,39 @@ function infoBanner() {
 }
 const gameDates=()=>[...new Set([...data.targetDates,...(data.historicalDates??[])])].sort((a,b)=>b.localeCompare(a));
 const allGames=()=>[...data.games,...(data.historicalGames??[])];
-function toolbar(){return `<div class="filter-row"><div class="segmented"><button data-league="NBA" class="${ui.league==='NBA'?'active':''}" aria-pressed="${ui.league==='NBA'}">NBA</button><button data-league="MLB" class="${ui.league==='MLB'?'active':''}" aria-pressed="${ui.league==='MLB'}">MLB</button></div><label class="field-label"><select id="game-date" aria-label="台灣日期">${gameDates().map(d=>`<option ${d===ui.date?'selected':''}>${d}</option>`).join('')}</select></label><label class="search">⌕ <input id="game-search" type="search" aria-label="搜尋球隊" placeholder="搜尋球隊…" value="${esc(ui.query)}"></label></div>`;}
-function gameCard(game) {
-  const {league, away, home} = game;
-  const teamSide = (code, side) => `<div aria-label="${side} ${esc(teamText(code, league))}">${teamLogo(code, league)}
-    <h3 title="${esc(teamText(code, league))}">${esc(shortTeam(code, league))}</h3></div>`;
-  const source = game.comparison === 'conflict' ? ['資料待核對', 'danger'] :
-    game.comparison === 'stale_only' ? ['舊資料', 'amber'] :
-    game.sourceCount > 1 ? [`${game.sourceCount} 個來源`, 'mint'] : ['單一來源', 'amber'];
-  const hasScore = Number.isFinite(game.awayScore) && Number.isFinite(game.homeScore);
-  const score = hasScore ? `<strong>${game.awayScore}<em>:</em>${game.homeScore}</strong>` : '<span>VS</span>';
-  return `<a class="game-card" href="#game/${encodeURIComponent(game.id)}">
-    <div class="game-meta"><span>${league} · ${fmt(game.startAt)}</span>
-      ${badge(statuses[game.status] ?? '未確認', game.status === 'final' ? 'neutral' : game.status === 'live' ? 'mint' : '')}</div>
-    <div class="matchup">${teamSide(away, '客隊')}<div class="score">${score}</div>${teamSide(home, '主隊')}</div>
-    <div class="game-bottom">${badge(...source)}<span>${game.forecasts?.length ? `${game.forecasts.length} 份研究存檔 ` : ''}↗</span></div>
-  </a>`;
+function toolbar(){
+  return `<div class="filter-row refresh-match-controls"><div class="segmented" role="group" aria-label="聯盟">${['NBA','MLB'].map(league=>`<button type="button" data-league="${league}" class="${ui.league===league?'active':''}" aria-pressed="${ui.league===league}">${league}</button>`).join('')}</div>
+    <label class="search"><input id="game-search" type="search" aria-label="搜尋球隊" placeholder="搜尋球隊…" value="${esc(ui.query)}"></label></div>
+    <div class="refresh-date-strip" role="group" aria-label="比賽日期（台灣時間）">${gameDates().map(date=>`<button type="button" data-match-date="${esc(date)}" aria-pressed="${date===ui.date}" aria-label="${esc(date)}">${esc(date.slice(5).replace('-','/'))}</button>`).join('')}</div>`;
 }
-function compactHomeMatch(game) {
-  const {league, away, home, status} = game;
-  const conflict = game.comparison === 'conflict' || !!game.conflicts?.length;
-  const old = game.comparison === 'stale_only';
-  const hasScore = Number.isInteger(game.awayScore) && Number.isInteger(game.homeScore) && !conflict;
-  const matchup = (code, side) => `<span title="${esc(teamText(code, league))}" aria-label="${side} ${esc(shortTeam(code, league))}">${teamLogo(code, league)}<b>${esc(shortTeam(code, league))}</b></span>`;
-  return `<a class="game-card home-match" href="#game/${encodeURIComponent(game.id)}">
-    <div class="home-match-meta"><time datetime="${esc(game.startAt)}">${fmt(game.startAt,{month:undefined,day:undefined,hour12:undefined,hourCycle:'h23'})}</time>
-      ${badge(conflict ? '待核對' : old ? '舊資料' : statuses[status] ?? '未確認',conflict ? 'danger' : old ? 'amber' : status==='live' ? 'mint' : 'neutral')}</div>
-    <div class="home-match-teams">${matchup(away,'客隊')}
-      <strong class="home-match-score">${hasScore ? `${game.awayScore} : ${game.homeScore}` : 'VS'}</strong>
-      ${matchup(home,'主隊')}</div>
-    </a>`;
+function avatarRenderer(league,now=Date.now()) {
+  const getMatch = createAvatarWallData(data,league,now);
+  return (game,withLink=true) => renderAvatarMatch(game,getMatch(game),{
+    awayName:shortTeam(game.away,league), homeName:shortTeam(game.home,league),
+    timeLabel:fmt(game.startAt,{month:undefined,day:undefined,hour12:undefined,hourCycle:'h23'}),
+    statusLabel:statuses[game.status] ?? '未確認',
+    linkHref:withLink ? '#game/'+encodeURIComponent(game.id) : null,
+  });
 }
 
 function overview() {
   const conflicts = data.games.filter(game => game.conflicts.length).length +
     data.injuries.filter(injury => injury.comparison === 'conflict').length;
-  $('#main').innerHTML = `<div class="home-title">
-    <h1>賽事</h1>
-    <a class="home-primary" href="#predictions">今明預測 →</a>
-  </div>
-  <div class="home-board">
-    <section class="home-panel home-schedule" aria-labelledby="home-schedule-title">
-      <h2 id="home-schedule-title">賽程</h2>
-      ${toolbar()}
-      <div id="game-results" aria-live="polite"></div>
-    </section>
-    <aside class="home-rail" aria-label="賽況與快速查閱">
-      <section class="home-panel" aria-labelledby="home-status-title">
-        <h2 id="home-status-title">賽況</h2>
-        <div id="home-game-counts"></div>
-      </section>
-      <section class="home-panel" aria-labelledby="home-links-title">
-        <h2 id="home-links-title">快速查閱</h2>
-        <div class="home-links">
-          <a href="./nba-rankings.html?v=dashboard-20261122">球員綜合榜</a>
-          <a href="./analysis.html?view=teams&v=dashboard-20261122">球隊戰力</a>
-          <a href="#injuries">傷病與出賽</a>
-          <a href="#archive">預測存檔</a>
-        </div>
-      </section>
-      <details class="home-panel home-sources">
-        <summary>資料狀態${Date.now() - Date.parse(data.generatedAt) > 8 * 3600000 ? ' <small>資料過期</small>' : data.collection.status === 'partial_success' ? ' <small>部分未更新</small>' : ''}</summary>
-        <div class="home-source-counts">
-          <span><b>${data.collection.activeProviderCount}</b> 可用來源</span>
-          <span><b>${conflicts}</b> 狀態差異</span>
-          <span><b>${data.unresolvedSchedule.length}</b> 賽程未配對</span>
-        </div>
-        ${infoBanner()}
-      </details>
-    </aside>
-  </div>
+  $('#main').innerHTML = `<div class="arena-heading"><div><h1>每日對戰牆</h1><p>身高看勝率，體格看勝場，表情看預測。</p></div>${avatarGuide(data)}</div>
+  <section class="home-schedule refresh-schedule" aria-label="賽程">
+    ${toolbar()}
+    <div id="game-results" aria-live="polite"></div>
+  </section>
+  <details class="home-panel home-sources refresh-match-sources">
+    <summary>賽況與資料來源${Date.now() - Date.parse(data.generatedAt) > 8 * 3600000 ? ' <small>資料過期</small>' : data.collection.status === 'partial_success' ? ' <small>部分未更新</small>' : ''}</summary>
+    <div id="home-game-counts"></div>
+    <div class="home-source-counts"><span><b>${data.collection.activeProviderCount}</b> 可用來源</span><span><b>${conflicts}</b> 狀態差異</span><span><b>${data.unresolvedSchedule.length}</b> 賽程未配對</span></div>
+    ${infoBanner()}
+  </details>
   ${homeNbaTop(data)}`;
   wireGames();
+  const midnight=nextTaipeiMidnight(Date.now());
+  predictionTimer=setTimeout(()=>{ui.date=selectGameDate(gameDates(),taipeiDay(Date.now()),ui.selectedDate);overview();},Math.max(100,midnight-Date.now()+100));
 }
 
 function renderGames() {
@@ -492,15 +434,29 @@ function renderGames() {
       `${teamText(game.home, game.league)} ${teamText(game.away, game.league)}`.toLowerCase().includes(query))
     .sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt));
   const historical = !data.targetDates.includes(ui.date);
-  $('#game-results').innerHTML = `<div class="result-label">${games.length} 場${historical ? ' · 歷史快照' : ''}</div>
+  const renderMatch = avatarRenderer(ui.league);
+  $('#game-results').innerHTML = `<div class="result-label"><h2>${ui.date?esc(ui.date.slice(5).replace('-','/'))+' ':''}賽事</h2><span>${games.length} 場${historical ? ' · 歷史快照' : ''} · 台灣時間</span></div>
     ${historical ? '<details class="home-history-note"><summary>快照說明</summary><p>顯示當時最後保存的資料。完整賽果與來源時間請到單場頁核對。</p></details>' : ''}
-    <div class="home-game-scroll" tabindex="0" role="region" aria-label="賽程列表">
-      <div class="game-grid">${games.length ? games.map(compactHomeMatch).join('') :
-        empty(ui.league === 'MLB' ? '這個日期沒有取得 MLB 賽事' : '沒有符合條件的賽事')}</div>
-    </div>`;
+    <div class="avatar-match-grid">${games.length ? games.map(game=>renderMatch(game)).join('') :
+      empty(ui.league === 'MLB' ? '這個日期沒有取得 MLB 賽事' : '沒有符合條件的賽事')}</div>`;
   $('#home-game-counts').innerHTML = homeGameStatus(games);
 }
-function wireGames(){document.querySelectorAll('[data-league]').forEach(b=>b.onclick=()=>{ui.league=b.dataset.league;document.querySelectorAll('[data-league]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderGames();});$('#game-date').onchange=e=>{ui.date=e.target.value;renderGames();};$('#game-search').oninput=e=>{ui.query=e.target.value;renderGames();};renderGames();}
+function wireGames(){
+  const leagues=[...document.querySelectorAll('[data-league]')];
+  const dates=[...document.querySelectorAll('[data-match-date]')];
+  leagues.forEach(button=>button.onclick=()=>{
+    ui.league=button.dataset.league;
+    leagues.forEach(item=>{item.classList.toggle('active',item===button);item.setAttribute('aria-pressed',String(item===button));});
+    renderGames();
+  });
+  dates.forEach(button=>button.onclick=()=>{
+    ui.date=ui.selectedDate=button.dataset.matchDate;
+    dates.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    renderGames();
+  });
+  $('#game-search').oninput=event=>{ui.query=event.target.value;renderGames();};
+  renderGames();
+}
 function forecastCard(p){
   const archiveStatus=p.status==='invalid_pregame_timestamp'?'賽前時間不符':p.historical?'歷史存檔':'研究候選';
   return `<article class="forecast compact-forecast">
@@ -510,6 +466,46 @@ function forecastCard(p){
     ${compactEvidence('存檔明細',`<p>原產生 ${fmt(p.generatedAt)} · 原站封存研究</p><p>${esc(p.limitation)}</p>
       <dl><dt>SHA-256</dt><dd class="hash">${esc(p.sourceHash)}</dd><dt>下載觀測</dt><dd>${fmt(p.observedAt)}</dd>
       <dt>校準</dt><dd>${p.calibrated?'原站標示已校準；本站尚未獨立驗證':'尚未獨立校準'}</dd></dl>`)}</article>`;
+}
+
+function upcomingMatchAnalysis(game){
+  const now=Date.now();
+  const future=createFutureGameIdentity(data,now).futureGame(game.id);
+  if(!future||game.status!=='scheduled'||Date.parse(game.startAt)<=now)return '';
+  const schedule=buildFutureSchedule(data,now);
+  const gameFor=team=>schedule.rows.find(row=>row.team===team)?.games.find(row=>row.id===future.id);
+  const away=gameFor(future.away),home=gameFor(future.home);
+  if(!away||!home)return '';
+  const sides=[
+    {label:'客隊',code:future.away,rest:away,rating:home.opponentStrength},
+    {label:'主隊',code:future.home,rest:home,rating:away.opponentStrength},
+  ];
+  const knownRatings=sides.map(side=>side.rating).filter(Number.isFinite);
+  const scaleLimit=Math.max(5,...knownRatings.map(rating=>Math.ceil(Math.abs(rating)/5)*5));
+  const comparison=sides.map(({label,code,rest,rating})=>{
+    const known=Number.isFinite(rating);
+    const direction=!known?'missing':rating===0?'zero':rating>0?'positive':'negative';
+    const score=known?`${rating>0?'+':''}${rating.toFixed(2)}`:'待確認';
+    const restLabel=rest.b2b?'背靠背 · 休 0 天':Number.isInteger(rest.restDays)?`休 ${rest.restDays} 天`:'休息待確認';
+    return `<div class="upcoming-match-side" data-direction="${direction}">
+      <h3><span aria-hidden="true">${teamLogo(code)}</span>${esc(shortTeam(code))}<small>${label}</small></h3>
+      <strong class="upcoming-match-rating"><span class="refresh-sr">SRS </span>${score}</strong>
+      <span class="upcoming-match-rest${rest.b2b?' is-b2b':''}">${restLabel}</span>
+      <span class="upcoming-match-track" aria-hidden="true">${known?`<i style="--upcoming-bar:${Math.abs(rating)/scaleLimit*50}%"></i>`:''}</span>
+    </div>`;
+  }).join('');
+  return `<section class="home-panel upcoming-match-analysis" aria-label="賽前戰力與休息">
+    <h2>賽前對照</h2>
+    <div class="upcoming-match-chart${knownRatings.length?'':' is-unavailable'}">
+      <p class="upcoming-match-metric">近 30 日戰力 SRS${future.neutralSite?' · 中立場':''}</p>
+      ${comparison}
+      ${knownRatings.length?`<div class="upcoming-match-axis" aria-hidden="true"><div><span>−${scaleLimit}</span><span>0</span><span>+${scaleLimit}</span></div></div>`:''}
+    </div>
+    <p class="upcoming-match-source">${link(future.reference,'ESPN 賽程')} · ${fmt(schedule.observedAt)}</p>
+    <details class="upcoming-match-notes"><summary>評分口徑與來源</summary>
+      <p>SRS 用對手強度調整平均分差，0 為聯盟平均。休息按 NBA 賽程日期計算。${schedule.opponentStrengthSource?` ${link(schedule.opponentStrengthSource,'戰力比分來源')} · ${fmt(schedule.opponentStrengthObservedAt)}`:''}</p>
+    </details>
+  </section>`+compactEvidence('查看已發布的賽前預測',predictionHtml([game],game.league,now,null,false));
 }
 
 function detail(id){
@@ -522,10 +518,18 @@ function detail(id){
   const notes=modelState.map(s=>`<p><strong>StatsHub · ${s.status==='not_built'?'尚未建模':s.status==='predicted'?'研究輸出已存':esc(s.status)}</strong><br>
     ${(s.reasons??[]).length?s.reasons.map(esc).join('；'):'模型輸入及校準仍待確認。'}</p>`).join('');
   const injuriesForGame=g.archiveObservedAt?[]:data.injuries.filter(i=>[g.away,g.home].includes(i.team)&&i.status!=='UNKNOWN');
-  $('#main').innerHTML=`<a class="back" href="#overview">← 賽事</a>`+heading('MATCH',`${shortTeam(g.away,g.league)} ＠ ${shortTeam(g.home,g.league)}`,'')+
-    gameCard(g)+compactEvidence(`來源對照 · ${observations.length} 筆`, `<div class="table-wrap"><table><thead><tr><th>來源</th><th>狀態</th><th>客：主比分</th><th>觀測</th><th>資料狀態</th></tr></thead><tbody>${evidence}</tbody></table></div><p>按聯盟、主客隊及開賽時間配對。網站結果一致，仍須核對上游是否相同。</p>`)+
+  const back=fromFutureSchedule()?`<a class="back" href="${scheduleReturn}">← 未來賽程</a>`:'<a class="back" href="#overview">← 賽事</a>';
+  const comparison=buildPostgameComparison(g,data);
+  const avatarMatch='<div class="arena-detail">'+avatarRenderer(g.league)(g,false)+'</div>';
+  const postgameHelpers={esc,shortTeam,teamLogo,fmt,link,avatarMatch};
+  const here=Date.now(), onPredictionPage=[taipeiDay(here),taipeiDay(nextTaipeiMidnight(here))].includes(g.date);
+  const previewDetails=fromFutureSchedule()?upcomingMatchAnalysis(g):!comparison && onPredictionPage ?
+    compactEvidence('賽前勝率與模型來源',predictionHtml([g],g.league,here,null,false)):'';
+  $('#main').innerHTML=back+heading('MATCH',`${shortTeam(g.away,g.league)} ＠ ${shortTeam(g.home,g.league)}`,'')+
+    (comparison?postgamePanel(comparison,g,postgameHelpers):avatarMatch)+previewDetails+compactEvidence(`來源對照 · ${observations.length} 筆`, `<div class="table-wrap"><table><thead><tr><th>來源</th><th>狀態</th><th>客：主比分</th><th>觀測</th><th>資料狀態</th></tr></thead><tbody>${evidence}</tbody></table></div><p>按聯盟、主客隊及開賽時間配對。網站結果一致，仍須核對上游是否相同。</p>`)+
     compactEvidence(`研究模型 · ${forecasts.length} 份`,`${forecasts.length?`<div class="two-panels">${forecasts.map(forecastCard).join('')}</div>`:'<p>暫無可對應的原站預測。</p>'}${notes||'<p>尚無模型條件回報。</p>'}`)+
     compactEvidence(g.archiveObservedAt?'歷史傷病資料':`兩隊出賽狀態 · ${injuriesForGame.length} 筆`,g.archiveObservedAt?'<p>歷史賽事保留比賽當時的資料範圍，不套用目前的傷病名單。</p>':injuryTable(injuriesForGame));
+  if (comparison?.status==='final') void fillPostgamePeriods($('.postgame-periods'),g,postgameHelpers);
 }
 
 function injuryTable(rows) {
@@ -534,7 +538,7 @@ function injuryTable(rows) {
     const status=badge(injuryNames[i.status],i.comparison==='conflict'?'danger':i.status==='OUT'?'amber':'neutral');
     const lineup=i.confirmedLineup?badge('RotoWire 標示確認','mint'):i.expectedLineup?badge('預期先發','neutral'):'';
     const sources=i.observations.map(o=>`<p class="inj-observation">${link(o.reference,names[o.provider])}：${injuryNames[o.status]}<small>紀錄 ${fmt(o.updatedAt)} · 取得 ${fmt(o.observedAt)}${o.stale?' · 過期':''}${o.upstream==='rotowire'?' · 上游 RotoWire':''}</small></p>`).join('');
-    return `<article class="people-injury-card"><div class="people-injury-summary">${peopleIdentity(i,i.team)}<div class="people-injury-tags">${status}${lineup}</div></div>${peopleDetails(i.comparison==='conflict'?'查看衝突來源':`${i.sourceCount} 個來源`,sources+'<p class="fine-print">未知上游不算獨立證據；未標示上場機率。</p>')}</article>`;
+    return `<article class="people-injury-card" data-injury-state="${esc(i.status)}"><div class="people-injury-summary">${peopleIdentity(i,i.team)}<div class="people-injury-tags">${status}${lineup}</div></div>${peopleDetails(i.comparison==='conflict'?'查看衝突來源':`${i.sourceCount} 個來源`,sources+'<p class="fine-print">未知上游不算獨立證據；未標示上場機率。</p>')}</article>`;
   }).join('')}</div>`;
 }
 function mlbRosterContext(){return {root:$('#main'),teamName:mlbTeamName,playerName:(name,id)=>playerChineseText({name,id,league:'MLB'}),formatTime:fmt,performance:data.mlbPerformance};}
@@ -549,7 +553,12 @@ function rosterPage(){
  const render=()=>{const q=query.trim().toLowerCase();const filtered=all.filter(p=>(!teamFilter||p.team===teamFilter)&&(!position||p.position===position)&&`${p.name} ${playerZh(p)} ${teamText(p.team)} ${p.jersey??''}`.toLowerCase().includes(q));const maxPage=Math.max(0,Math.ceil(filtered.length/24)-1);page=Math.min(page,maxPage);const rows=filtered.slice(page*24,page*24+24);$('#roster-results').innerHTML=`<p class="result-label">${filtered.length} 位球員 · 第 ${page+1} / ${maxPage+1} 頁</p>${rows.length?`<div class="roster-grid people-roster-grid">${rows.map(p=>renderNbaRosterCard(p,{data,playerName:playerZh,teamLogo,shortTeam,teamText,positions,formatTime:fmt,link})).join('')}</div>`:empty('找不到符合條件的球員')}<div class="roster-pagination"><button id="roster-prev" ${page===0?'disabled':''}>← 上一頁</button><span>${page+1} / ${maxPage+1}</span><button id="roster-next" ${page>=maxPage?'disabled':''}>下一頁 →</button></div>`;$('#roster-prev').onclick=()=>{page--;render();};$('#roster-next').onclick=()=>{page++;render();};};
  $('#roster-search').oninput=e=>{query=e.target.value;page=0;render();};$('#roster-team').onchange=e=>{teamFilter=e.target.value;page=0;render();};$('#roster-position').onchange=e=>{position=e.target.value;page=0;render();};render();
 }
-function injuries(){const known=data.injuries.filter(i=>i.status!=='UNKNOWN');$('#main').innerHTML=heading('AVAILABILITY / CROSS-CHECK','傷病與出賽','同隊、完整姓名配對，避免把同一球員拆成不同記錄；沒有傷病記錄不等於健康。')+infoBanner()+`<details class="people-disclosure"><summary>出賽判讀 · 以球隊公告為準</summary><div class="people-disclosure-body"><p>部分 ESPN 紀錄與 RotoWire 同源。官方 PDF 提供原始報告，還沒有整合成球員共識。未列傷病的球員仍可能缺陣。</p></div></details><div class="filter-row"><label class="search"><input type="search" id="injury-search" placeholder="搜尋球員或球隊…" aria-label="搜尋球員或球隊"></label><label class="field-label">顯示<select id="injury-mode"><option value="all">所有明確狀態</option><option value="conflict">只看衝突</option><option value="lineup">只看先發資訊</option></select></label><span class="fine-print">${known.length} 筆有明確狀態 · ${data.injuries.filter(i=>i.status==='UNKNOWN').length} 筆未確認</span></div><div id="injury-results"></div>`;let limit=24;const render=()=>{const q=$('#injury-search').value.toLowerCase(),mode=$('#injury-mode').value;const rows=data.injuries.filter(i=>`${i.player} ${playerZh(i)} ${teamText(i.team)}`.toLowerCase().includes(q)&&(mode==='lineup'?i.expectedLineup||i.confirmedLineup:i.status!=='UNKNOWN')&&(mode!=='conflict'||i.comparison==='conflict'));$('#injury-results').innerHTML=injuryTable(rows.slice(0,limit))+peopleMore('injury-more',limit,rows.length);const more=$('#injury-more');if(more)more.onclick=()=>{limit+=24;render();};};const reset=()=>{limit=24;render();};$('#injury-search').oninput=reset;$('#injury-mode').onchange=reset;render();}
+function injuries(){
+  renderInjuryWorkspace($('#main'),data,{
+    playerName:playerZh,teamName:teamText,renderRows:injuryTable,banner:infoBanner(),
+    initialFilter:ui.injuryMode,onFilterChange:mode=>{ui.injuryMode=mode;}
+  });
+}
 function rookies(){
  const database=data.rosterDatabase, roster=buildRookieRoster(database), view=ui.rookieView??'all';
  const current=(data.improvement?.currentStatus==='available'||data.improvement?.status==='available')&&data.improvement.current&&!data.improvement.current.stale&&data.improvement.current.seasonType==='Regular Season'&&(!data.leaderboards?.nba?.seasonYear||data.improvement.current.seasonYear===data.leaderboards.nba.seasonYear)&&Date.now()-Date.parse(data.improvement.current.observedAt)<86400000?data.improvement.current:null;
@@ -608,15 +617,98 @@ function method(){
     compactEvidence('資料限制與研究模型',`<ul class="limitations">${data.limitations.map(v=>`<li>${esc(v)}</li>`).join('')}</ul><p>原站預測屬研究資料。本站尚無獨立校準命中率。</p>`);
 }
 
-function route(){clearTimeout(predictionTimer);const hash=location.hash.slice(1)||'overview';const part=hash.startsWith('playoffs/')?'playoffs':hash.startsWith('decline/')?'decline':hash.startsWith('improvement/')?'improvement':hash.startsWith('movements/')?'movements':hash.startsWith('player/')||hash==='rosters/mlb'?'rosters':hash.startsWith('game/')?'overview':hash.startsWith('rankings/')?'rankings':hash.startsWith('composite/')?'composite':hash;const labels={daily:'每日話題',playoffs:'季後賽衝刺榜',decline:'球員退步排行榜',improvement:'球員進步排行榜',movements:'球員換隊紀錄',overview:'總覽',predictions:'今日預測',dashboard:'數據儀表板',composite:'球員綜合平台',rankings:'各項排行榜',rosters:'球員資料庫',injuries:'傷病與出賽',rookies:'新人觀察',archive:'模型研究存檔',sources:'來源與比對',method:'方法與限制'};document.querySelectorAll('[data-nav]').forEach(a=>{a.classList.toggle('active',a.dataset.nav===part);a.setAttribute('aria-current',a.dataset.nav===part?'page':'false');});$('#breadcrumb').textContent=hash.startsWith('game/')?'賽事總覽 / 比對明細':labels[part]??'找不到頁面';if(hash.startsWith('playoffs/'))playoffPage();else if(hash.startsWith('decline/'))declinePage();else if(hash.startsWith('improvement/'))improvementPage();else if(hash.startsWith('movements/'))movementsPage();else if(hash==='rosters/mlb')renderMlbRoster(data.mlbRosterDatabase,mlbRosterContext());else if(hash.startsWith('player/')){const [,league,id]=hash.split('/');playerProfile(league,id);}else if(hash.startsWith('game/')){try{detail(decodeURIComponent(hash.slice(5)));}catch{detail('');}}else if(hash.startsWith('rankings/'))rankings();else if(hash.startsWith('composite/'))composite();else({overview,predictions,dashboard,rankings,composite,daily:dailyPage,playoffs:playoffPage,decline:declinePage,improvement:improvementPage,movements:movementsPage,rosters:rosterPage,injuries,rookies,archive,sources,method}[hash]??(()=>detail('')))();window.scrollTo(0,0);document.title=`${$('#breadcrumb').textContent}｜Sports Lab`;}
+const moreGroups=[
+  ['球隊分析',[
+    ['./analysis.html?view=teams&v=ui-refresh-20261123','球隊戰力'],
+    ['#dashboard','球隊數據'],
+    ['#playoffs','季後賽衝刺榜'],
+    ['#daily','每日話題'],
+  ]],
+  ['球員動態',[
+    ['./analysis.html','球員與球隊分析'],
+    ['./nba-rankings.html?v=ui-refresh-20261123','NBA 綜合榜'],
+    ['#composite','球員綜合平台'],
+    ['#rookies','新人觀察'],
+    ['#injuries','傷病與出賽'],
+    ['#movements','球員轉隊'],
+    ['#improvement','球員進步排行榜'],
+    ['#decline','球員退步排行榜'],
+  ]],
+  ['資料與工具',[
+    ['#archive','模型研究存檔'],
+    ['#sources','來源與比對'],
+    ['#method','方法與限制'],
+    ['./install.html','安裝手機版'],
+    ['./guestbook.html','訪客留言'],
+    ['https://lolochen86-jpg.github.io/digital-lab/','Digital Lab'],
+  ]],
+];
+function morePage(){
+  const groups=moreGroups.map(([label,items])=>'<section class="refresh-more-group"><h2>'+label+'</h2><ul>'+items.map(([href,text])=>'<li><a href="'+href+'">'+text+'</a></li>').join('')+'</ul></section>');
+  $('#main').innerHTML=heading('MORE','更多','')+'<div class="refresh-more-grid">'+groups.join('')+'</div>';
+}
+const routeLabels={
+  daily:'每日話題',playoffs:'季後賽衝刺榜',decline:'球員退步排行榜',improvement:'球員進步排行榜',
+  movements:'球員轉隊',overview:'賽事總覽',predictions:'今明預測',dashboard:'球隊數據',composite:'球員綜合平台',
+  rankings:'分項排行榜',rosters:'球員資料庫',injuries:'傷病與出賽',rookies:'新人觀察',archive:'模型研究存檔',
+  sources:'來源與比對',method:'方法與限制',more:'更多'
+};
+const featureRoutes={overview,predictions,dashboard,rankings,composite,daily:dailyPage,playoffs:playoffPage,
+  decline:declinePage,improvement:improvementPage,movements:movementsPage,rosters:rosterPage,injuries,rookies,
+  archive,sources,method,more:morePage};
+function route(){
+  clearTimeout(predictionTimer);
+  const hash=location.hash.slice(1)||'overview';
+  const [name,league,id]=hash.split('/');
+  const part=name==='player'?'rosters':name==='game'?'overview':name;
+  const nav=['overview','predictions','rankings','rosters'].includes(part)?part:(Object.hasOwn(featureRoutes,part)?'more':null);
+  document.querySelectorAll('[data-nav]').forEach(item=>{
+    const active=item.dataset.nav===nav;
+    item.classList.toggle('active',active);
+    if(active)item.setAttribute('aria-current','page');
+    else item.removeAttribute('aria-current');
+  });
+  const main=$('#main');
+  main.dataset.playerView=name==='player'?'profile':name==='rosters'?'rosters':name==='rankings'?'rankings':'';
+  $('#breadcrumb').textContent=name==='game'?'賽事明細':name==='player'?'球員數據':routeLabels[part]??'找不到頁面';
+  if(name==='game'&&league){
+    let gameId;
+    try{gameId=decodeURIComponent(hash.slice(5));}catch{gameId='';}
+    detail(gameId);
+  }else if(name==='player'&&league&&id){
+    playerProfile(league,id);
+  }else if(hash==='rosters/mlb'){
+    renderMlbRoster(data.mlbRosterDatabase,mlbRosterContext());
+  }else if(Object.hasOwn(featureRoutes,name)&&(!hash.includes('/')||
+    ['playoffs','decline','improvement','movements','rankings','composite'].includes(name))){
+    featureRoutes[name]();
+  }else{
+    detail('');
+  }
+  window.scrollTo(0,0);
+  document.title=$('#breadcrumb').textContent+'｜Sports Lab';
+}
 const load=createSnapshotRefresh({
- fetchSnapshot:async()=>{const response=await fetch('./data/dashboard.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('快照讀取失敗');return response.json();},
- apply:(next,previous)=>{const scroll=window.scrollY;const values=[...document.querySelectorAll('#main input[id],#main select[id]')].map(e=>[e.id,e.value,e.tagName]);data=next;if(!gameDates().includes(ui.date))ui.date=gameDates()[0];route();if(previous){for(const [id,value,tag] of values){const e=document.getElementById(id);if(e&&(tag!=='SELECT'||[...e.options].some(o=>o.value===value))){e.value=value;e.dispatchEvent(new Event(tag==='SELECT'?'change':'input'));}}window.scrollTo(0,scroll);}},
- status:snapshot=>{$('#freshness').textContent=`更新 ${fmt(snapshot.generatedAt)}`;$('#freshness').className=Date.now()-Date.parse(snapshot.generatedAt)>8*3600000?'stale':'current';},
+ fetchSnapshot:async()=>{const url='./data/dashboard.json'+(fromFutureSchedule()?'?include=future-schedule':'');const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!response.ok)throw new Error('快照讀取失敗');return response.json();},
+ hasAdditionalChange:(next,current)=>fromFutureSchedule()&&JSON.stringify(next.futureSchedule)!==JSON.stringify(current.futureSchedule),
+ apply:(next,previous)=>{const scroll=window.scrollY;const values=[...document.querySelectorAll('#main input[id],#main select[id]')].map(e=>[e.id,e.value,e.tagName]);data=next;ui.date=selectGameDate(gameDates(),taipeiDay(Date.now()),ui.selectedDate);route();if(previous){for(const [id,value,tag] of values){const e=document.getElementById(id);if(e&&(tag!=='SELECT'||[...e.options].some(o=>o.value===value))){e.value=value;e.dispatchEvent(new Event(tag==='SELECT'?'change':'input'));}}window.scrollTo(0,scroll);}},
+ status:snapshot=>{
+   const now=Date.now();
+   const date=selectGameDate(gameDates(),taipeiDay(now),ui.selectedDate);
+   if(date!==ui.date){
+     ui.date=date;
+     if($('.refresh-schedule')){
+       document.querySelectorAll('[data-match-date]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.matchDate===date)));
+       renderGames();
+     }
+   }
+   const old=now-Date.parse(snapshot.generatedAt)>8*3600000;
+   $('#freshness').textContent=`更新 ${fmt(snapshot.generatedAt)}${old?' · 資料過期':''}`;
+   $('#freshness').className=old?'stale':'current';
+ },
  failed:(error,previous)=>{if(previous){$('#freshness').textContent=`更新檢查失敗 · 保留 ${fmt(previous.generatedAt)} 資料`;$('#freshness').className='stale';}else{$('#main').innerHTML=heading('DATA UNAVAILABLE','暫時無法讀取快照','請稍後重新載入，或檢查 GitHub 更新紀錄。');}}
 });
-$('#refresh').onclick=()=>load();window.addEventListener('hashchange',()=>data&&route());
-setInterval(()=>{if(!document.hidden)load();},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
-window.addEventListener('online',()=>load());
+$('.skip').onclick=event=>{event.preventDefault();$('#main').focus();};
+$('#refresh').onclick=()=>load();
+window.addEventListener('hashchange',()=>data&&route());
 await load();

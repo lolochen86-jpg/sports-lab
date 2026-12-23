@@ -58,4 +58,3 @@ export function parsePlayerQuarterGame(summary,{eventId,playerId,seasonYear,now=
  for(const team of teams.values())for(let i=0;i<team.periods.length;i++){const calculated=[...athletes.values()].filter(a=>a.tid===team.id).reduce((s,a)=>s+(a.periods[i]??0),0);if(calculated!==team.periods[i])return fail('得分事件與球隊各節比分不一致');}
  const other=[...teams.values()].find(t=>t.id!==target.tid);return {status:'available',eventId,date:c.date,team:teams.get(target.tid).code,opponent:other.code,quarters:target.periods.slice(0,4),overtime:target.periods.length>4?target.periods.slice(4).reduce((a,b)=>a+b,0):null,total:target.pts,minutes:target.mins};
 }
-

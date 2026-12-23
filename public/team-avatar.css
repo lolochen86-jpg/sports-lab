@@ -1,0 +1,33 @@
+.team-avatar {
+  display: block;
+  width: 100%;
+  max-width: 11rem;
+  height: auto;
+  margin-inline: auto;
+  aspect-ratio: 144 / 170;
+  overflow: visible;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.team-avatar .avatar-inkline,
+.team-avatar .avatar-brow {
+  fill: none;
+  stroke: var(--avatar-ink);
+  stroke-width: 2.8;
+}
+
+.team-avatar .avatar-brow {
+  stroke: var(--avatar-hair);
+  stroke-width: 3.6;
+}
+
+.team-avatar .team-avatar__lettering {
+  fill: #fff9e7;
+  stroke: #27303c;
+  stroke-width: 1.5;
+  paint-order: stroke fill;
+  font: 900 10px/1 system-ui, sans-serif;
+  letter-spacing: .2px;
+  text-anchor: middle;
+}

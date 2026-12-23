@@ -1,0 +1,682 @@
+.standalone-analysis #analysis-team-tabs[hidden] {
+  display: none;
+}
+
+.standalone-analysis .future-refresh-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.standalone-analysis .future-refresh-controls p {
+  margin: 0;
+}
+
+.standalone-analysis #analysis-refresh,
+.standalone-analysis #analysis-team-tabs > button {
+  min-height: 44px;
+}
+
+.standalone-analysis #analysis-refresh {
+  flex: none;
+  padding: 5px 10px;
+}
+
+.future-schedule {
+  --fs-ink: #183950;
+  --fs-muted: #496779;
+  --fs-line: var(--dash-line, #d9e5eb);
+  --fs-accent: #086d63;
+  --fs-mist: #eaf4f1;
+  color: var(--fs-ink);
+  min-width: 0;
+}
+
+.future-schedule .future-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 9px;
+  max-width: none;
+  padding: 0;
+  border: 0;
+}
+
+.future-schedule .future-heading h2 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: 1.25;
+}
+
+.future-schedule .future-window {
+  margin: 0;
+  color: var(--fs-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.future-schedule .future-calendar {
+  padding: 12px;
+  border: 1px solid var(--fs-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.future-schedule .future-calendar > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.future-schedule .future-calendar h3 {
+  margin: 0;
+  color: var(--fs-ink);
+  font-size: 15px;
+}
+
+.future-schedule :is(.future-all-days,.future-day) {
+  min-height: 44px;
+  border: 1px solid var(--fs-line);
+  border-radius: 8px;
+  background: #f4f8fa;
+  color: var(--fs-ink);
+  cursor: pointer;
+}
+
+.future-schedule .future-all-days {
+  padding: 4px 14px;
+  font-weight: 800;
+}
+
+.future-schedule .future-all-days[aria-pressed="true"] {
+  border-color: var(--fs-accent);
+  background: var(--fs-accent);
+  color: #fff;
+}
+
+.future-schedule .future-day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.future-schedule .future-day {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 9px;
+  text-align: left;
+}
+
+.future-schedule .future-day[aria-pressed="true"] {
+  border-color: var(--fs-accent);
+  box-shadow: inset 0 0 0 1px var(--fs-accent);
+  background: var(--fs-mist);
+}
+
+.future-schedule .future-day-weekday,
+.future-schedule .future-day small {
+  font-size: 11px;
+  color: var(--fs-muted);
+}
+
+.future-schedule .future-day time {
+  font-size: clamp(13px, 2.1vw, 18px);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.future-schedule .future-day-track {
+  display: block;
+  height: 5px;
+  margin-block: 3px;
+  border-radius: 4px;
+  background: #dbe7ea;
+  overflow: hidden;
+}
+
+.future-schedule .future-day[data-covered="false"] .future-day-track {
+  background: repeating-linear-gradient(135deg, #f5e3ce, #f5e3ce 3px, #fff5e8 3px, #fff5e8 6px);
+}
+
+.future-schedule .future-day-track > span {
+  display: block;
+  width: var(--day-width);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fs-accent);
+}
+
+.future-schedule .future-day-count {
+  font-size: 13px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.future-schedule .future-day[data-covered="false"] :is(.future-day-count,small) {
+  color: #835021;
+}
+
+.future-schedule .future-notice {
+  margin-block: 8px;
+  padding: 9px 11px;
+  border: 1px solid #e1c69d;
+  border-radius: 9px;
+  color: #76501f;
+  background: #fff8ec;
+  font-size: 13px;
+}
+
+.future-schedule .future-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-block: 8px;
+}
+
+.future-schedule :is(.future-controls,.future-filters) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.future-schedule .future-controls { flex: 1 1 17rem; }
+
+.future-schedule .future-filters { flex: 0 1 27rem; }
+
+.future-schedule .future-search {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 21rem;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--fs-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--fs-muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.future-schedule .future-search:focus-within {
+  outline: 2px solid var(--fs-accent);
+  outline-offset: 2px;
+}
+
+.future-schedule .future-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fs-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.future-schedule .future-search input:focus {
+  outline: 0;
+}
+
+.future-schedule .future-search input::placeholder {
+  color: var(--fs-muted);
+}
+
+.future-schedule :is(.future-controls,.future-filters) button {
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid var(--fs-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--fs-ink);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.future-schedule :is(.future-controls,.future-filters) button[aria-pressed="true"] {
+  border-color: var(--fs-accent);
+  color: #fff;
+  background: var(--fs-accent);
+}
+
+.future-schedule .future-filter-count {
+  margin-left: auto;
+  color: var(--fs-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.future-schedule .future-list {
+  display: grid;
+  gap: 6px;
+}
+
+.future-schedule .future-team,
+.future-schedule .future-sources {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 1px solid var(--fs-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.future-schedule .future-team > summary,
+.future-schedule .future-sources > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.future-schedule :is(.future-team,.future-sources) > summary::-webkit-details-marker {
+  display: none;
+}
+
+.future-schedule .future-team > summary {
+  display: grid;
+  grid-template-columns: minmax(8.2rem, .6fr) minmax(0, 2fr) minmax(13.5rem, 1fr);
+  grid-template-areas: "team opponents metrics";
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 9px;
+}
+
+.future-schedule .future-team-heading {
+  grid-area: team;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.future-schedule .future-team[open] > summary {
+  border-radius: 9px 9px 0 0;
+  background: var(--fs-mist);
+}
+
+.future-schedule .future-caret {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--fs-accent);
+  border-bottom: 2px solid var(--fs-accent);
+  transform: rotate(-45deg);
+}
+
+.future-schedule :is(.future-team,.future-sources)[open] > summary .future-caret {
+  transform: rotate(45deg);
+}
+
+.future-schedule .future-identity,
+.future-schedule .future-opponent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--fs-ink);
+}
+
+.future-schedule .future-identity :is(img,.team-icon) {
+  width: 32px;
+  height: 32px;
+}
+
+.future-schedule :is(.future-identity,.future-opponent) :is(img,.team-icon) {
+  object-fit: contain;
+  flex: none;
+  margin: 0;
+}
+
+.future-schedule :is(.future-identity,.future-opponent) > strong {
+  overflow-wrap: anywhere;
+}
+
+.future-schedule .future-opponent :is(img,.team-icon) {
+  width: 23px;
+  height: 23px;
+}
+
+.future-schedule .future-fixtures {
+  grid-area: opponents;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.future-schedule .future-fixture {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 4.3rem;
+  max-width: 100%;
+  padding: 3px 5px;
+  border: 1px solid #ccdfed;
+  border-radius: 7px;
+  background: #edf5fb;
+}
+
+.future-schedule .future-fixture[data-venue="home"] {
+  border-color: #c8e0da;
+  background: #edf7f2;
+}
+
+.future-schedule .future-fixture[data-venue="neutral"] {
+  border-color: var(--fs-line);
+  background: #f4f6f7;
+}
+
+.future-schedule .future-fixture-date {
+  color: var(--fs-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.future-schedule .future-fixture .future-opponent {
+  gap: 3px;
+  font-size: 12px;
+}
+
+.future-schedule .future-fixture-b2b {
+  width: fit-content;
+  padding-inline: 4px;
+  border-radius: 4px;
+  background: #ffe8ca;
+  color: #774617;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.future-schedule .future-metrics {
+  grid-area: metrics;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.future-schedule .future-metric {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 1px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.future-schedule .future-metric > strong {
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 1.2;
+  color: var(--fs-ink);
+}
+
+.future-schedule .future-metric > small {
+  color: var(--fs-muted);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.future-schedule .future-metric[data-active="true"] > strong {
+  color: var(--fs-accent);
+}
+
+.future-schedule .future-srs-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 86px;
+  height: 6px;
+  margin: 3px auto 0;
+  border-radius: 3px;
+  background: #e3ebef;
+}
+
+.future-schedule .future-srs-track::after {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px 50%;
+  width: 1px;
+  background: #597484;
+}
+
+.future-schedule .future-srs-track > span {
+  position: absolute;
+  inset-block: 0;
+  width: var(--srs-width);
+  border-radius: 3px;
+}
+
+.future-schedule .future-srs-track > [data-side="positive"] {
+  left: 50%;
+  background: #08766a;
+}
+
+.future-schedule .future-srs-track > [data-side="negative"] {
+  right: 50%;
+  background: #bc531f;
+}
+
+.future-schedule .future-game-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px;
+  border-top: 1px solid var(--fs-line);
+}
+
+.future-schedule .future-breakdown {
+  margin: 0;
+  padding: 5px 10px;
+  color: var(--fs-muted);
+  font-size: 12px;
+}
+
+.future-schedule .future-game {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, .45fr) minmax(6rem, 1fr) minmax(3.8rem, .45fr) minmax(3.6rem, .45fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.future-schedule .future-game + .future-game {
+  border-top: 1px solid var(--fs-line);
+}
+
+.future-schedule .future-game time {
+  font-variant-numeric: tabular-nums;
+  color: var(--fs-muted);
+}
+
+.future-schedule .future-game time small {
+  display: block;
+}
+
+.future-schedule .future-matchup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.future-schedule .future-venue,
+.future-schedule .future-rest {
+  color: var(--fs-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.future-schedule .future-strength {
+  color: var(--fs-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.future-schedule .future-strength .future-srs-track {
+  margin-right: 0;
+}
+
+.future-schedule .future-b2b {
+  justify-self: end;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #fff0de;
+  color: #835021;
+  font-weight: 800;
+}
+
+.future-schedule .future-game-source {
+  justify-self: end;
+  padding-bottom: 4px;
+  grid-column: 2 / -1;
+  color: var(--fs-muted);
+}
+
+.future-schedule .future-game-source a {
+  color: var(--fs-accent);
+  text-decoration: underline;
+}
+
+.future-schedule .future-empty {
+  margin: 6px 0;
+  padding: 11px;
+  border: 1px solid var(--fs-line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--fs-muted);
+  font-size: 14px;
+}
+
+.future-schedule .future-sources {
+  margin-top: 10px;
+}
+
+.future-schedule .future-sources > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  min-height: 44px;
+  color: var(--fs-accent);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.future-schedule .future-sources-body {
+  padding: 6px 12px 10px;
+  border-top: 1px solid var(--fs-line);
+  color: var(--fs-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.future-schedule .future-sources-body :is(p,ul) {
+  margin-block: 5px;
+}
+
+.future-schedule .future-sources-body a {
+  color: var(--fs-accent);
+  text-decoration: underline;
+}
+
+.future-schedule :is(button,summary,a):focus-visible {
+  outline: 2px solid var(--fs-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 790px) {
+  .future-schedule .future-team > summary {
+    grid-template-columns: minmax(0, 1fr) minmax(9.3rem, 1fr);
+    grid-template-areas: "team metrics" "opponents opponents";
+    gap: 7px;
+  }
+}
+
+@media (max-width: 540px) {
+  .standalone-analysis .future-refresh-controls {
+    justify-content: flex-start;
+  }
+
+  .future-schedule .future-calendar {
+    padding: 8px;
+  }
+
+  .future-schedule .future-day-grid {
+    gap: 3px;
+  }
+
+  .future-schedule .future-day {
+    padding-inline: 2px;
+    text-align: center;
+  }
+
+  .future-schedule .future-day-count {
+    font-size: 11px;
+  }
+
+  .future-schedule .future-team > summary {
+    padding-inline: 8px;
+  }
+
+  .future-schedule :is(.future-identity,.future-opponent) {
+    gap: 3px;
+  }
+
+  .future-schedule .future-identity :is(img,.team-icon) {
+    width: 27px;
+    height: 27px;
+  }
+
+  .future-schedule .future-metric > strong {
+    font-size: 15px;
+  }
+
+  .future-schedule .future-game-list {
+    padding-inline: 7px;
+  }
+
+  .future-schedule .future-game {
+    grid-template-columns: minmax(2.4rem, .32fr) minmax(4.5rem, 1fr) minmax(2.9rem, .42fr) minmax(2.9rem, .42fr);
+    gap: 4px;
+    padding-block: 5px;
+    font-size: 12px;
+  }
+
+  .future-schedule .future-matchup {
+    gap: 3px;
+  }
+}
+
+@media (max-width: 359px) {
+  .future-schedule .future-day-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,65 @@
+.postgame-panel {
+  --post-away: #ae4c17;
+  --post-home: #086b63;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.postgame-panel .postgame-head, .postgame-panel .postgame-model-title, .postgame-estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.postgame-panel .postgame-head { justify-content: space-between; }
+.postgame-panel small, .postgame-evidence, .postgame-empty { color: #496474; }
+.postgame-panel h3 { margin: 14px 0 5px; font-size: 16px; }
+.postgame-scoreline {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  margin-top: 6px;
+  border-radius: 9px;
+  background: #edf4f7;
+}
+.postgame-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.postgame-team:last-child { flex-direction: row-reverse; text-align: right; }
+.postgame-team small, .postgame-team b { display: block; line-height: 1.3; }
+.postgame-team b { font-size: 16px; }
+.postgame-logo { display: inline-flex; flex-shrink: 0; }
+.postgame-logo .team-icon { height: 35px; width: 35px; margin: 0; overflow: hidden; font-size: 10px; }
+.postgame-team strong { color: var(--post-away); font-size: clamp(24px,4vw,34px); margin-inline-start: auto; }
+.postgame-team:last-child strong { color: var(--post-home); margin-inline: 0 auto; }
+.postgame-final-tag { font-size: 12px; font-weight: 750; color: #496474; }
+.postgame-models { margin: 0; padding: 0; list-style: none; }
+.postgame-models .postgame-model { padding: 9px 0; margin: 0; border-top: 1px solid #d2e0e6; }
+.postgame-call { margin-inline-start: auto; padding: 2px 8px; border-radius: 5px; font-size: 12px; background: #edf2f4; color: #294556; }
+.postgame-call[data-result="true"] { color: #075649; background: #def1ea; }
+.postgame-call[data-result="false"] { color: #893b23; background: #fbe9e1; }
+.postgame-odds { display: grid; grid-template-columns: minmax(6.2em,auto) minmax(3rem,1fr) minmax(6.2em,auto); align-items: center; gap: 8px; font-size: 14px; font-weight: 750; margin-top: 3px; }
+.postgame-odds > :last-child { text-align: right; }
+.postgame-track,.postgame-diff { display: block; height: 7px; border-radius: 4px; background: var(--post-home); position: relative; overflow: hidden; }
+.postgame-track i,.postgame-diff i { display: block; height: 100%; background: var(--post-away); }
+.postgame-estimate { margin-top: 4px; font-size: 13px; }
+.postgame-panel .postgame-swing { margin: 3px 0 7px; font-size: 14px; font-weight: 650; color: #294556; }
+.postgame-periods .postgame-period-table { width: 100%; min-width: 0; margin: 0 0 4px; border-collapse: collapse; font-size: 14px; }
+.postgame-period-table th,.postgame-period-table td { padding: 4px; text-align: left; border-bottom: 1px solid #e3ebef; }
+.postgame-period-table :is(th,td):last-child { text-align: right; }
+.postgame-period-table :is(th,td):nth-child(3) { width: 43%; }
+.postgame-diff { background: #e2e9ed; overflow: visible; }
+.postgame-diff::after { content: ""; position: absolute; left: 50%; inset-block: -2px; width: 1px; background: #566d79; }
+.postgame-diff i { position: absolute; right: 50%; border-radius: 4px; }
+.postgame-diff i[data-side="home"] { left: 50%; right: auto; background: var(--post-home); }
+.postgame-evidence { margin-top: 8px; border-top: 1px solid #d2e0e6; font-size: 13px; }
+.postgame-evidence summary { display: list-item; padding: 10px 0; cursor: pointer; font-weight: 700; color: var(--post-home); }
+.postgame-evidence ul { margin: 4px 0; padding-inline-start: 18px; }
+.postgame-periods a,.postgame-evidence a { color: var(--post-home); text-decoration: underline; }
+@media(max-width: 540px) {
+  .postgame-scoreline { gap: 6px; padding: 7px 6px; }
+  .postgame-team { flex-wrap: wrap; gap: 3px; }
+  .postgame-team strong { flex-basis: 100%; text-align: left; line-height: 1.2; }
+  .postgame-team:last-child strong { text-align: right; }
+  .postgame-period-table :is(th,td):nth-child(3) { width: 26%; }
+  .postgame-odds { font-size: 13px; gap: 4px; }
+}

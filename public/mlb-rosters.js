@@ -48,9 +48,32 @@ export function renderMlbRoster(db,ctx){
   const rows=sortMlbRoster(matching,performance,db?.season,Date.now(),all),max=Math.max(0,Math.ceil(rows.length/24)-1);page=Math.max(0,Math.min(page,max));
   results.innerHTML=`<p class="result-label">${rows.length} 位球員 · 第 ${page+1} / ${max+1} 頁 · 同角色百分位排序</p><div class="roster-grid people-roster-grid">${rows.slice(page*24,page*24+24).map(p=>{
    const zh=playerName(p.name,p.id),selected=p.rosterRating,rosterTime=Date.parse(p.roster.observedAt),rosterStale=p.roster.stale||!Number.isFinite(rosterTime)||rosterTime>Date.now()||Date.now()-rosterTime>24*3600000;
-   const rating=selected&&p.position==='TWP'?`<span>以${selected.group==='hitting'?'打擊':'投球'}排序</span>`:'';
+   const role=selected?.group==='hitting'?'打擊 OPS':selected?.r.role==='starter'?'先發 ERA':'後援 ERA';
+   const profileHref=`#player/mlb/${encodeURIComponent(p.id)}`;
+   const fullTeam=teamName(p.roster.name),shortTeam=fullTeam.split(' / ')[0];
+   const position=positions[p.position]??p.position??'位置待確認';
+   const initials=String(p.name??'').trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join('');
    const sourceRows=['hitting','pitching'].flatMap(group=>{const source=performance?.groups?.[group],record=performance?.seasonStats?.[group]?.[String(p.id)];if(!source?.season||!record)return [];const observed=Date.parse(source.observedAt),stale=source.status==='stale'||source.stale||!Number.isFinite(observed)||observed>Date.now()||Date.now()-observed>24*3600000;return [`<p>${n(source.season)} ${group==='hitting'?'打擊':'投球'}資料 · 取得 ${esc(formatTime(source.observedAt))}${stale?' · 舊資料或時間待核對':''} · ${link(source.source,'MLB 統計來源')}</p>`];});
-   return `<article class="roster-card"><div class="roster-compact-head"><div class="player-cell"><div class="player-photo"><a href="#player/mlb/${encodeURIComponent(p.id)}"><img src="https://img.mlbstatic.com/mlb-photos/image/upload/w_120,q_auto:best/v1/people/${encodeURIComponent(p.id)}/headshot/67/current" alt="${esc(p.name)} 球員頭像" loading="lazy" onerror="this.hidden=true"></a><span aria-hidden="true">♙</span></div><div><strong><a class="people-player-link" href="#player/mlb/${encodeURIComponent(p.id)}">${esc(zh||p.name)}</a> <span class="jersey-number">#${n(p.jersey)}</span></strong>${zh&&zh!==p.name?`<small>${esc(p.name)}</small>`:''}<div class="player-team-info"><span class="team-icon"><img src="https://www.mlbstatic.com/team-logos/${encodeURIComponent(p.teamId)}.svg" alt="" loading="lazy" onerror="this.hidden=true"></span><div><strong>${esc(teamName(p.roster.name))}</strong></div></div></div></div></div><div class="roster-compact-score">${mlbRatingSummary(performance,p.id,db?.season)}${rating}</div>${rosterStale?'<p class="roster-compact-warning">名單資料過期或時間待核對</p>':''}${p.identityDuplicate?'<p class="roster-compact-warning">球員出現在多筆名單，身分待核對</p>':''}${mlbCompactStats(performance,p.id)}<details class="roster-compact-details"><summary>資料來源與時間</summary><p>${esc(positions[p.position]??p.position??'位置待確認')} · <a href="#player/mlb/${encodeURIComponent(p.id)}">查看完整球員資料 →</a></p><p>球隊名單取得 ${esc(formatTime(p.roster.observedAt))}${rosterStale?' · 舊資料或時間待核對':''} · ${link(p.roster.source,'MLB 名單來源')}</p>${sourceRows.join('')}</details></article>`;
+   return `<article class="roster-card">
+    <div class="roster-compact-head">
+     <a class="roster-headshot" href="${profileHref}" aria-label="查看 ${esc(p.name)} 球員資料"><span aria-hidden="true">${esc(initials)}</span><img src="https://img.mlbstatic.com/mlb-photos/image/upload/w_120,q_auto:best/v1/people/${encodeURIComponent(p.id)}/headshot/67/current" alt="" loading="lazy" onerror="this.hidden=true"></a>
+     <div class="roster-identity"><strong><a class="people-player-link" href="${profileHref}">${esc(zh||p.name)}</a> <span class="jersey-number">#${n(p.jersey)}</span></strong>${zh&&zh!==p.name?`<small>${esc(p.name)}</small>`:''}</div>
+     <span class="roster-grade${selected?'':' roster-grade-pending'}" aria-label="${selected?`表現等級 ${esc(selected.r.grade)}`:'表現等級待評'}">${selected?esc(selected.r.grade):'待評'}</span>
+    </div>
+    <div class="roster-compact-meta"><span title="${esc(fullTeam)}"><span class="team-icon"><img src="https://www.mlbstatic.com/team-logos/${encodeURIComponent(p.teamId)}.svg" alt="" loading="lazy" onerror="this.hidden=true"></span><strong>${esc(shortTeam)}</strong></span><span title="${esc(position)}">${esc(position.split(' / ')[0])}</span></div>
+    ${selected?`<p class="roster-compact-score">${p.position==='TWP'?'排序依據 · ':''}${role} 百分位 <strong>${selected.r.percentile.toFixed(0)}</strong></p>`:''}
+    ${mlbCompactStats(performance,p.id)}
+    ${rosterStale?'<p class="roster-compact-warning">名單資料過期或時間待核對</p>':''}
+    ${p.identityDuplicate?'<p class="roster-compact-warning">球員出現在多筆名單，身分待核對</p>':''}
+    <div class="roster-card-actions"><a class="roster-compact-link" href="${profileHref}">查看完整球員資料 →</a>
+     <details class="roster-compact-details"><summary>資料來源與時間</summary>
+      <p>${esc(position)}</p>
+      ${mlbRatingSummary(performance,p.id,db?.season)}
+      <p>球隊名單取得 ${esc(formatTime(p.roster.observedAt))}${rosterStale?' · 舊資料或時間待核對':''} · ${link(p.roster.source,'MLB 名單來源')}</p>
+      ${sourceRows.join('')}
+     </details>
+    </div>
+   </article>`;
   }).join('')}</div><div class="roster-pagination"><button id="mlbr-prev" ${page===0?'disabled':''}>← 上一頁</button><span>${page+1} / ${max+1}</span><button id="mlbr-next" ${page>=max?'disabled':''}>下一頁 →</button></div>`;
   results.querySelector('#mlbr-prev').onclick=()=>{page--;render();};results.querySelector('#mlbr-next').onclick=()=>{page++;render();};
  };

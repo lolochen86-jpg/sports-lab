@@ -158,9 +158,8 @@ const refresh = createSnapshotRefresh({fetchSnapshot, apply: applyRankings, stat
     showStatus();
     $('#rating-status').textContent += ' · 暫未取得新資料';
   } else {
-    $('#rating-status').textContent = '資料載入失敗，稍後自動重試。';
+    $('#rating-status').textContent = '資料載入失敗，請按「更新」重試。';
   }
 }});
+$('#refresh-rankings').onclick = () => refresh();
 refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
